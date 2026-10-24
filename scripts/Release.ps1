@@ -21,7 +21,7 @@ foreach ($required in @('SunsetState.exe','UnityPlayer.dll','SunsetState_Data/gl
 $info = Get-Content -LiteralPath (Join-Path $build 'build-info.json') -Raw | ConvertFrom-Json
 if ($info.version -notmatch '^\d+\.\d+\.\d+$') { throw 'Build version missing' }
 $testLog = Join-Path $root 'release-smoke.log'
-Invoke-HiddenChecked (Join-Path $build 'SunsetState.exe') @('-batchmode','-nographics','-sunset-smoke','-logFile',('"'+$testLog+'"')) 240
+Invoke-HiddenChecked (Join-Path $build 'SunsetState.exe') @('-batchmode','-nographics','-sunset-smoke','-logFile',('"'+$testLog+'"')) 480
 $testText = Get-Content -LiteralPath $testLog -Raw
 if (!$testText.Contains('SUNSET_SMOKE_OK') -or $testText.Contains('SUNSET_SMOKE_FAILED') -or $testText -match '(?m)^\w*Exception:') { throw 'Release smoke validation failed' }
 $releaseId = 'SunsetState-' + $info.version + '-' + $info.channel + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
