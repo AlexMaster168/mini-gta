@@ -17,6 +17,7 @@ namespace SunsetState
                 visaUntil=Time.realtimeSinceStartup+1200;FlyVice(true);
                 Require(OnVice&&!gpsDestination.HasValue&&!mapFocused&&ActiveMission==null,"Flight clears mainland objectives and focused map");
                 Require(RegionMapWidth==2200&&RegionMapDepth==2200,"Island uses its own map extent");
+                Require(ViceCityIsland.Contains(ConvenienceStores.Locations[3]),"Island shop must be created on supported island ground");
                 var rect=new Rect(0,0,600,600);var center=MapPoint(rect,ViceCityIsland.Center);
                 Require(Vector2.Distance(center,rect.center)<.01f,"Island map centered on Vice City");
                 CreateViceMap();Require(viceMap.width==512,"Dedicated island map texture");

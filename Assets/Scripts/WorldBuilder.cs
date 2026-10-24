@@ -159,7 +159,7 @@ namespace SunsetState
                 hill.transform.localScale = new Vector3(240,Random.Range(100,230),230);
                 hill.GetComponent<Renderer>().sharedMaterial = Mat(new Color(.61f,.53f,.38f));
             }
-            ConvenienceStores.Build(root);StateBank.Build(root);ViceCityIsland.Build(game,root);
+            StateBank.Build(root);ViceCityIsland.Build(game,root);ConvenienceStores.Build(root);
             FactionDistricts.Build(game,root);BlackMarket.Build(root);
             RoadServiceObject.Build(root);
             BuildAirport(root);
