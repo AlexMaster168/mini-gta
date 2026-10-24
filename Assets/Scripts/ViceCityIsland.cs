@@ -25,7 +25,8 @@ namespace SunsetState
             }
             for(int i=0;i<24;i++)
             {
-                float x=-650+i%12*115,z=i<12?350:470;float h=12+i%5*7;var color=i%2==0?new Color(.9f,.61f,.69f):new Color(.49f,.78f,.81f);
+                // Place hotels at block centers, leaving the 160 m boulevard grid open.
+                float x=-560+i%6*160,z=240+i/6*160;float h=12+i%5*7;var color=i%2==0?new Color(.9f,.61f,.69f):new Color(.49f,.78f,.81f);
                 var hotel=WorldBuilder.Box("Vice pastel hotel",Center+new Vector3(x,h*.5f-1,z),new Vector3(54,h,55),color,root);InteriorSystem.Register(hotel,new Vector3(54,h,55),"Vice City · отель");
             }
             for(int i=0;i<36;i++)

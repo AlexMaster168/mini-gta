@@ -28,7 +28,11 @@ namespace SunsetState
                         RoleIndex=role;var job=MakeMission(chapter);var story=MakeStoryMission(role,chapter,0);
                         Require(job.Vice&&story.Vice&&titles.Add(job.Title),"Ten distinct island jobs per role");
                         Require(story.Title.Contains("Vice City")&&story.Description.Contains("Отдельная островная история"),"Distinct island story text");
-                        foreach(var point in job.Points)Require(ViceCityIsland.Contains(point),"Island job never points to mainland");
+                        foreach(var point in job.Points)
+                        {
+                            Require(ViceCityIsland.Contains(point),"Island job never points to mainland");
+                            Require(SpawnSafety.TryPlayerPosition(point,out Vector3 safe)&&Vector3.Distance(safe,point)<8,"Island mission point must be physically reachable: "+role+" / "+chapter+" / "+point);
+                        }
                         foreach(var point in story.Points)Require(ViceCityIsland.Contains(point),"Island chapter never points to mainland");
                     }
                     Require(ViceCityIsland.Contains(RoleHome(role)),"Island role spawn");
@@ -40,7 +44,7 @@ namespace SunsetState
                 Require(ActiveMission==null&&ViceStoryProgress[0]==1&&ViceJobsCompleted[0]==1&&StoryProgress[0]==7,"Island chapter pays and advances only island progress");
                 AcceptMission(1);steps=0;
                 while(ActiveMission!=null&&steps++<5){Player.Teleport(ActiveMission.Points[Step]);hold=3.1f;UpdateMission();}
-                Require(ViceStoryProgress[0]==1&&ViceJobsCompleted[0]==2&&StoryProgress[0]==7,"Island job does not advance either story");
+                Require(ActiveMission==null&&ViceStoryProgress[0]==1&&ViceJobsCompleted[0]==2&&StoryProgress[0]==7,"Island job completes without changing either story; step="+Step+" chapters="+ViceStoryProgress[0]+" jobs="+ViceJobsCompleted[0]);
                 Save();ViceStoryProgress[0]=0;ViceJobsCompleted[0]=0;StoryProgress[0]=0;
                 Require(Load()&&ViceStoryProgress[0]==1&&ViceJobsCompleted[0]==2&&StoryProgress[0]==7,"Separate island progress survives save and load");
                 gpsDestination=null;SetGps(StateBank.Entrance.Door,"Mainland bank");Require(!gpsDestination.HasValue,"Foreign region GPS rejected");
