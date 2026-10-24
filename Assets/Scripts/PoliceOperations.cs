@@ -15,8 +15,8 @@ namespace SunsetState
         void StartOperation(int kind)
         {
             if(RoleIndex!=1&&RoleIndex!=2)return;if(RoleIndex==1&&(kind==2||kind==3)){Notify("Штурм и обезвреживание выполняет ФБР. Tab — сменить роль.");return;}if(Call!=null)EndCall(false);ClearOperation();
-            Vector3 point=DutyPoint();if(kind==6)point=StateBank.Entrance.Door;
-            if(kind==0 && ConvenienceStores.Locations.Length>0)point=ConvenienceStores.Locations[0]+Vector3.back*15;
+            Vector3 point=DutyPoint();if(kind==6)point=OnVice?ViceCityIsland.Bank:StateBank.Entrance.Door;
+            if(kind==0 && ConvenienceStores.Locations.Length>0)point=ConvenienceStores.Locations[OnVice?3:0]+Vector3.back*15;
             Call=new DutyCall{Code=kind==0?"10-32":kind==1?"10-60":kind==2?"10-91":kind==3?"10-82":kind==4?"10-37":"10-90",Title=OperationNames[kind],Description=kind==4?"Охраняй площадь 30 секунд, помоги участникам":kind==3?"Устрани угрозу и удерживай E у подозрительного предмета":kind==2?"Задержи охрану, E — освободить заложника, затем сопроводить":kind==1?"Останови сбытчиков и изыми товар клавишей E":"Останови вооружённых нападающих",Point=point,Expires=Time.unscaledTime+300,Reward=kind==4?900:1500,Wave=1};
             if(kind==0||kind==1||kind==2||kind==3||kind==5||kind==6)
             {

@@ -49,9 +49,11 @@ namespace SunsetState
             bool bike=(Kind==VehicleKind.Motorcycle || Kind==VehicleKind.Bicycle),heavy=Kind==VehicleKind.Truck||Kind==VehicleKind.Bus,tank=Kind==VehicleKind.Tank;
             float speed=Vector3.Dot(Body.linearVelocity,transform.forward),absolute=Mathf.Abs(speed);
             float max=Kind==VehicleKind.Bicycle?12:tank?28:Kind==VehicleKind.Supercar?78:Kind==VehicleKind.Electric?62:Kind==VehicleKind.Sport?66:bike?55:heavy?30:Kind==VehicleKind.SUV?43:48;
+            max*=SpeedMultiplier;
             if(HealthFraction<.15f)max*=.5f;
             bool reversing=throttle*speed < -1;
             float torque=(Kind==VehicleKind.Bicycle?160:tank?9000:Kind==VehicleKind.Supercar?2300:Kind==VehicleKind.Electric?2400:Kind==VehicleKind.Sport?1800:bike?550:heavy?4300:Kind==VehicleKind.SUV?1400:1100)*smoothThrottle;
+            torque*=TorqueMultiplier;
             if(absolute>max || reversing || handbrake)torque=0;
             if(throttle<0 && speed<0 && absolute>12)torque=0;
             torque*=Mathf.Lerp(1,.25f,Mathf.InverseLerp(max*.65f,max,absolute));

@@ -21,6 +21,7 @@ namespace SunsetState
         void OnPrisonMissionStep()
         {
             if(RoleIndex!=13 || !ActiveMission.Escape || Step!=2)return;
+            if(OnVice){Escaped=true;Wanted=4;wantedTimer=0;Player.Teleport(ViceCityIsland.Homes[9]+Vector3.right*20);Notify("Побег на острове! Розыск 4. Доберись до островного укрытия.");return;}
             Escaped=true;Wanted=4;wantedTimer=0;Player.Teleport(new Vector3(1200,2,-535));
             Notify("Ты выбрался через туннель! Розыск 4. Рядом машина для побега, G — гараж.");
         }

@@ -98,6 +98,7 @@ namespace SunsetState
         int activeCampaignRole=-1,finishedStoryRole;bool storyTab=true;
         Mission MakeStoryMission(int role,int chapter,int choice)
         {
+            if(OnVice)return MakeViceStoryMission(role,Mathf.Clamp(chapter,0,ViceContracts.Chapters-1),choice);
             int previousRole=RoleIndex;RoleIndex=role;Mission mission;
             if(OnVice)mission=MakeViceMission(role,chapter%10);
             else if(role==17)mission=MakeGovernorMission(chapter);
@@ -119,6 +120,7 @@ namespace SunsetState
         }
         void BeginStory(int choice)
         {
+            if(OnVice){BeginViceStory(choice);return;}
             int chapter=StoryProgress[RoleIndex];if(chapter>=StoryBook.ChapterCount)return;
             int bit=chapter/3;
             if(chapter%3==1)StoryChoices[RoleIndex]=(StoryChoices[RoleIndex]&~(1<<bit))|((choice&1)<<bit);
@@ -132,6 +134,7 @@ namespace SunsetState
         bool DrawStoryJobs(float left,float h)
         {
             if(!storyTab)return false;
+            if(OnVice)return DrawViceStoryJobs(left,h);
             var story=StoryBook.Stories[RoleIndex];int chapter=StoryProgress[RoleIndex];
             Label(left,85,950,45,"МОЯ ИСТОРИЯ / "+Roles[RoleIndex].Name.ToUpper(),heading);
             if(Button(new Rect(left+785,88,295,38),"ОБЫЧНЫЕ ПОДРАБОТКИ"))storyTab=false;

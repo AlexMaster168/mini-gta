@@ -15,6 +15,7 @@ namespace SunsetState
         public float MaxDurability=>Kind==VehicleKind.Tank?2400:Kind==VehicleKind.Truck||Kind==VehicleKind.Bus?900:Kind==VehicleKind.Motorcycle||Kind==VehicleKind.Bicycle?360:600;
         public float HealthFraction=>Mathf.Clamp01(Durability/MaxDurability);
         public Vector3 Dimensions;
+        public float TorqueMultiplier=1,SpeedMultiplier=1;
         public Transform Rotor;
         public int Faction = -1;
         public Renderer[] Beacons;

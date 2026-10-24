@@ -3,7 +3,7 @@ namespace SunsetState
 {
     public static class ConvenienceStores
     {
-        public static readonly Vector3[] Locations={new Vector3(950,1,60),StateBuilder.SanFierro+new Vector3(650,0,0),StateBuilder.LasVenturas+new Vector3(650,0,0)};
+        public static readonly Vector3[] Locations={new Vector3(950,1,60),StateBuilder.SanFierro+new Vector3(650,0,0),StateBuilder.LasVenturas+new Vector3(650,0,0),ViceCityIsland.Center+new Vector3(-560,0,180)};
         public static void Build(Transform parent)
         {
             for(int i=0;i<Locations.Length;i++)

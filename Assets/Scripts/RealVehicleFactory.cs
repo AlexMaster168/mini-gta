@@ -34,7 +34,7 @@ namespace SunsetState
             foreach(var renderer in visual.GetComponentsInChildren<MeshRenderer>())
                 renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
             var lod=visual.AddComponent<LODGroup>();lod.SetLODs(new[]{new LOD(.015f,visual.GetComponentsInChildren<Renderer>())});lod.RecalculateBounds();
-            car.Initialize();game.Cars.Add(car);if(!car.OnWater)car.GetComponent<VehicleRecovery>().ValidateSpawn();return car;
+            car.Initialize();CarVariants.Tune(car,CarVariants.Find(title));game.Cars.Add(car);if(!car.OnWater)car.GetComponent<VehicleRecovery>().ValidateSpawn();return car;
         }
     }
 }

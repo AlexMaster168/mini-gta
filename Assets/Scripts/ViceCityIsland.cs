@@ -5,6 +5,10 @@ namespace SunsetState
     {
         public static readonly Vector3 Center=new Vector3(4300,1,5400),Airport=new Vector3(-400,1,-800),IslandAirport=Center+new Vector3(0,0,600);
         public static readonly Vector3[] Homes=new Vector3[18];
+        public static readonly Vector3 Bank=Center+new Vector3(320,0,-160);
+        public static BuildingEntrance BankEntrance;
+        public static readonly Vector3[] Sites={Center+new Vector3(-640,0,-480),Center+new Vector3(640,0,0),Center+new Vector3(640,0,480),IslandAirport,Center+new Vector3(-320,0,480),Center,Center+new Vector3(-640,0,160),Center+new Vector3(480,0,-480),Center+new Vector3(-320,0,-480),Center+new Vector3(320,0,640)};
+        public static readonly string[] SiteNames={"Южный порт","Марина","Ocean Drive","Аэропорт Vice City","Квартал отелей","Гражданская площадь","Островной рынок","Грузовой причал","Жилой квартал","Северный бульвар"};
         public static bool Contains(Vector3 p)=>Mathf.Abs(p.x-Center.x)<950&&Mathf.Abs(p.z-Center.z)<1100;
         public static void Build(GameRoot game,Transform root)
         {
@@ -27,6 +31,10 @@ namespace SunsetState
             for(int i=0;i<36;i++)
             {Vector3 p=Center+new Vector3(i%2==0?-730:730,2,-750+i/2*85);WorldBuilder.Box("Palm trunk",p,new Vector3(.7f,7,.7f),new Color(.4f,.28f,.14f),root);for(int leaf=0;leaf<4;leaf++){var obj=WorldBuilder.Box("Palm leaves",p+Vector3.up*4,new Vector3(9,.3f,1.5f),new Color(.15f,.42f,.24f),root,false);obj.transform.rotation=Quaternion.Euler(0,leaf*45,12);}}
             BuildAirport(root,Airport,"LOS SANTOS AIRPORT · ВИЗА / РЕЙС · E");BuildAirport(root,IslandAirport,"VICE CITY AIRPORT · ОБРАТНЫЙ РЕЙС · E");
+            var bank=WorldBuilder.Box("Vice City bank",Bank+new Vector3(0,6,38),new Vector3(48,12,32),new Color(.75f,.72f,.65f),root);
+            InteriorSystem.Register(bank,new Vector3(48,12,32),"Vice City · островной банк",-1,Bank);
+            BankEntrance=InteriorSystem.Entrances[InteriorSystem.Entrances.Count-1];
+            InteriorSystem.Label(Bank+new Vector3(0,10,20),"VICE CITY BANK",root,.1f);
             for(int i=0;i<8;i++)WorldBuilder.SpawnCar(game,Center+new Vector3(-480+i*130,0,170),"Vice City rental",Color.HSVToRGB(i*.12f,.55f,.8f),false,90,i%2==0?VehicleKind.Electric:VehicleKind.Supercar);
         }
         static void BuildAirport(Transform root,Vector3 at,string title)
@@ -34,15 +42,24 @@ namespace SunsetState
     }
     public sealed partial class GameRoot
     {
-        float visaUntil;public float VisaRemaining=>Mathf.Max(0,visaUntil-Time.realtimeSinceStartup);public bool OnVice=>Player&&ViceCityIsland.Contains(Player.Position);
+        float visaUntil;public float VisaRemaining=>Mathf.Max(0,visaUntil-Time.realtimeSinceStartup);public bool OnVice=>Player&&ViceCityIsland.Contains(SavePosition);
         Vector3 RoleHome(int role)=>OnVice?ViceCityIsland.Homes[role]:WorldBuilder.Places[role].Position;
         bool TryTravelAction(){if(Vector3.Distance(Player.Position,ViceCityIsland.Airport)>28&&Vector3.Distance(Player.Position,ViceCityIsland.IslandAirport)>28)return false;Toggle("travel");return true;}
         bool BuyVisa(){if(Money<500||Wanted>0||RoleIndex==13&&!Escaped){Notify("Для визы нужны $500 и отсутствие розыска / заключения.");return false;}Money-=500;visaUntil=Time.realtimeSinceStartup+1200;Save();Notify("Виза Vice City: 20 минут работы. Посадка доступна в аэропорту.");return true;}
         void FlyVice(bool outward)
-        {if(outward&&VisaRemaining<=0){Notify("Сначала купи визу.");return;}CancelMission();ClearCustody();if(Call!=null)EndCall(false);Player.Teleport(outward?ViceCityIsland.IslandAirport:ViceCityIsland.Airport);Panel="";Time.timeScale=1;SetCursor(true);Save();Notify(outward?"Добро пожаловать в Vice City! Роль сохранена. J — работа, G — транспорт.":"Ты вернулся в Лос-Сантос.");}
+        {if(outward&&VisaRemaining<=0){Notify("Сначала купи визу.");return;}CancelMission();ClearCustody();if(raidBus)EndBanditRaid(false);ClearGovernorRescue();ClearWantedResponse();if(pursuer){var old=pursuer;pursuer=null;DismissWantedCar(old);}arrest=0;if(Call!=null)EndCall(false);gpsDestination=null;navigation.Clear();nextNavigation=0;mapFocused=false;Player.Teleport(outward?ViceCityIsland.IslandAirport:ViceCityIsland.Airport);Panel="";Time.timeScale=1;SetCursor(true);Save();Notify(outward?"Добро пожаловать в Vice City! M — карта острова · J — отдельная история и работа.":"Ты вернулся в Лос-Сантос. M — карта материка · J — материковая история.");}
         void UpdateTravel(){if(OnVice&&VisaRemaining<=0&&!SmokeMode&&!PreviewMode){FlyVice(false);Notify("Виза истекла: возвращение в Лос-Сантос.");}}
         Mission MakeViceMission(int role,int variant)
-        {Vector3 home=ViceCityIsland.Homes[role];return new Mission("Vice City · "+Roles[role].Name+" · смена "+(variant+1),"Временная работа на острове по твоей профессии. Заверши два выезда и вернись в отделение. Виза ограничена по времени.",Roles[role].Pay,false,new[]{ViceCityIsland.Center+new Vector3(-480+variant%5*160,0,160),ViceCityIsland.Center+new Vector3(480,0,-480+variant%5*160),home},role==1||role==2?"Проверь вызов на острове":"Выполни выезд по профессии","Отработай второй адрес","Вернись в островное отделение");}
+        {
+            int v=Mathf.Abs(variant)%10;Vector3 home=ViceCityIsland.Homes[role];
+            int first=(v+role)%ViceCityIsland.Sites.Length,second=(first+3)%ViceCityIsland.Sites.Length;
+            var points=new[]{ViceCityIsland.Sites[first],ViceCityIsland.Sites[second],home};
+            if(role==4)points[1]=home;
+            if(role==8)points[0]=home;
+            if(role==13)points=new[]{home+new Vector3(-10,0,8),home+new Vector3(12,0,10),home};
+            return new Mission("Vice City · "+ViceContracts.Titles[role][v],"Островной контракт: "+ViceCityIsland.SiteNames[first]+" → "+(role==4?"больница Vice City":ViceCityIsland.SiteNames[second])+". Отчёт принимается в отделении на острове. Виза ограничена по времени.",Roles[role].Pay+v*75,role==3||role==4||role==6||role==7||role==8,points,ViceContracts.Actions[role][0],ViceContracts.Actions[role][1],"Заверши работу в островном отделении")
+            {Vice=true,Combat=(role==1||role==2||role==3||role==9||role==14||role==16)&&v>=3&&v%3==0};
+        }
         void DrawTravel(float left,float h)
         {Label(left,90,1040,50,"АЭРОПОРТ · VICE CITY",heading);Label(left,160,1040,100,"Виза на 20 минут: $500. Осталось: "+Mathf.CeilToInt(VisaRemaining/60)+" мин.\nТвоя роль: "+Roles[RoleIndex].Name+". Островные отделения и задания доступны после прилёта.",body);
             if(Button(new Rect(left,300,1040,65),"КУПИТЬ / ПРОДЛИТЬ ВИЗУ · $500"))BuyVisa();if(Button(new Rect(left,390,1040,65),OnVice?"ОБРАТНЫЙ РЕЙС В ЛОС-САНТОС":"ВЫЛЕТЕТЬ В VICE CITY"))FlyVice(!OnVice);}

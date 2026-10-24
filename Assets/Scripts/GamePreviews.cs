@@ -26,6 +26,39 @@ namespace SunsetState
         IEnumerator CaptureGamePreviews()
         {
             StartGame(false);Panel="";Time.timeScale=1;var camera=Camera.main;var follow=camera.GetComponent<FollowCamera>();follow.enabled=false;camera.farClipPlane=6000;RenderSettings.fog=false;
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-sunset-new-cars")>=0)
+            {
+                SelectRole(0);Panel="";Time.timeScale=1;Player.Teleport(new Vector3(3300,2,-2100));
+                var showcase=new System.Collections.Generic.List<VehicleMotor>();
+                for(int i=0;i<15;i++)
+                {
+                    var entry=CarVariants.All[i];var car=WorldBuilder.SpawnCar(this,new Vector3(3340+i%5*5.5f,2,-2100+i/5*9),entry.Title,entry.Paint,false,0,entry.Kind);CheckCarPaint(car,entry.Paint);showcase.Add(car);
+                }
+                yield return new WaitForSecondsRealtime(2);
+                camera.transform.position=new Vector3(3375,19,-2117);camera.transform.LookAt(new Vector3(3351,1,-2091));camera.fieldOfView=53;yield return Snapshot("NewCars15");
+                foreach(var car in showcase){Cars.Remove(car);car.gameObject.SetActive(false);Destroy(car.gameObject);}
+                showcase.Clear();
+                for(int i=15;i<CarVariants.All.Length;i++)
+                {
+                    var entry=CarVariants.All[i];int slot=i-15;
+                    var car=WorldBuilder.SpawnCar(this,new Vector3(3340+slot%4*6,2,-2100+slot/4*9),entry.Title,entry.Paint,false,0,entry.Kind);CheckCarPaint(car,entry.Paint);showcase.Add(car);
+                }
+                yield return new WaitForSecondsRealtime(2);camera.transform.position=new Vector3(3372,18,-2118);camera.transform.LookAt(new Vector3(3349,1,-2091));camera.fieldOfView=51;yield return Snapshot("LuxuryCars12");
+                foreach(var car in showcase){Cars.Remove(car);car.gameObject.SetActive(false);Destroy(car.gameObject);}
+                int serviceSlot=0;
+                foreach(int role in new[]{1,2,4,5,6})
+                {
+                    var entry=CarVariants.All[role==1?0:role==2?4:role==4?1:role==5?8:3];
+                    var car=WorldBuilder.SpawnCar(this,new Vector3(3340+serviceSlot++*5.5f,2,-2100),entry.Title,Roles[role].Color,false,0,entry.Kind);
+                    car.Faction=role;WorldBuilder.AddServiceDetails(car,role);car.SetEmergency(true);
+                    CheckCarPaint(car,Roles[role].Color);
+                }
+                yield return new WaitForSecondsRealtime(2);camera.transform.position=new Vector3(3359,10,-2121);camera.transform.LookAt(new Vector3(3351,1.5f,-2100));camera.fieldOfView=55;yield return Snapshot("NewServiceCars");
+                Debug.Log("SUNSET_27_CAR_PAINTS_AND_SERVICE_COLORS_REAL_RENDERER_OK");
+                visaUntil=Time.realtimeSinceStartup+1200;FlyVice(true);SelectRole(0);Panel="";Time.timeScale=1;
+                camera.transform.position=ViceCityIsland.Center+new Vector3(600,550,-850);camera.transform.LookAt(ViceCityIsland.Center);camera.fieldOfView=60;yield return new WaitForSecondsRealtime(.4f);yield return Snapshot("ViceCitySeparateRegion");
+                Debug.Log("SUNSET_PREVIEWS_OK");yield break;
+            }
             foreach(int role in new[]{3,1,10,13,9})
             {
                 SelectRole(role);Panel="";Time.timeScale=1;Wanted=0;

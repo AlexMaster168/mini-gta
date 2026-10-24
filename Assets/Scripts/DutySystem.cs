@@ -341,7 +341,7 @@ namespace SunsetState
                 return;
             }
             if(Time.unscaledTime>raidUntil){EndBanditRaid(false);return;}
-            var target=WorldBuilder.Places[1].Position;
+            var target=RoleHome(1);
             Vector3 delta=target-raidBus.transform.position;delta.y=0;
             if(delta.magnitude>20)
             {

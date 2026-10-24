@@ -22,7 +22,7 @@ namespace SunsetState
         }
         void StartGovernorKidnap()
         {
-            if(RoleIndex!=17||governorCaptured)return;governorReturn=Player.Position;governorCaptured=true;Vector3 point=Supported(WorldBuilder.Places[16].Position+new Vector3(-20,0,-35));Player.Teleport(point);
+            if(RoleIndex!=17||governorCaptured)return;governorReturn=Player.Position;governorCaptured=true;Vector3 point=Supported(RoleHome(16)+new Vector3(-20,0,-35));Player.Teleport(point);
             captiveGate=WorldBuilder.Box("Дверь удержания губернатора",point+new Vector3(0,1.5f,2),new Vector3(5,3,.15f),Color.gray);rescueObjects.Add(captiveGate);
             foreach(int side in new[]{-1,1})rescueObjects.Add(WorldBuilder.Box("Стена удержания",point+new Vector3(side*2.5f,1.5f,0),new Vector3(.2f,3,4),Color.gray));
             rescueObjects.Add(WorldBuilder.Box("Стена удержания",point+new Vector3(0,1.5f,-2),new Vector3(5,3,.2f),Color.gray));

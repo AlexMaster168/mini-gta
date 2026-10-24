@@ -36,6 +36,8 @@ namespace SunsetState
             yield return CheckCameraVehicles(value=>success &= value);
             try{CheckShootingRanges();}catch(Exception e){Debug.LogError("SUNSET_SMOKE_FAILED "+e);success=false;}
             yield return CheckWorldSimulation(value=>success &= value);
+            yield return CheckViceRegion(value=>success &= value);
+            yield return CheckCarVariants(value=>success &= value);
             yield return CheckDriving(value=>success &= value);
             Debug.Log(success?"SUNSET_SMOKE_OK: 18 roles, 180 jobs, 900 story chapters with branches, fleet permissions, prison escape, save, combat, services, helicopter, suspension, acceleration, braking, reverse, steering, handbrake":"SUNSET_SMOKE_FAILED");
             Application.Quit(success?0:1);
@@ -65,7 +67,19 @@ namespace SunsetState
             {
                 var sample=WorldBuilder.SpawnCar(this,new Vector3(3400,2,-900),"Handling check",Color.white,false,0,kind);sample.TestControls=Vector2.zero;
                 yield return new WaitForSeconds(1.3f);sample.TestControls=new Vector2(0,1);yield return new WaitForSeconds(2);
-                try{if(kind==VehicleKind.Supercar||kind==VehicleKind.Electric)Require(sample.GetComponentInChildren<ModernCarStyle>()&&sample.GetComponentInChildren<ModernCarStyle>().DeformedMeshes>0,"Modern vehicle must have actual changed geometry");Require(sample.Speed>8 && sample.transform.up.y>.85f,"Vehicle class must accelerate upright: "+kind);if(sample.WheelVisuals!=null && sample.WheelVisuals[0]){Require(Quaternion.Angle(sample.WheelVisuals[0].rotation,sample.transform.rotation)>1,"Visible wheel must rotate: "+kind);}}catch(Exception e){Debug.LogError("SUNSET_SMOKE_FAILED "+e);result(false);}
+                // Sample motion over several physics steps: a single angle can coincide with a full revolution.
+                float visualMotion=0;
+                if(sample.WheelVisuals!=null&&sample.WheelVisuals[0])
+                {
+                    Quaternion previous=Quaternion.Inverse(sample.transform.rotation)*sample.WheelVisuals[0].rotation;
+                    for(int frame=0;frame<5;frame++)
+                    {
+                        yield return new WaitForFixedUpdate();
+                        Quaternion current=Quaternion.Inverse(sample.transform.rotation)*sample.WheelVisuals[0].rotation;
+                        visualMotion+=Quaternion.Angle(previous,current);previous=current;
+                    }
+                }
+                try{if(kind==VehicleKind.Supercar||kind==VehicleKind.Electric)Require(sample.GetComponentInChildren<ModernCarStyle>()&&sample.GetComponentInChildren<ModernCarStyle>().DeformedMeshes>0,"Modern vehicle must have actual changed geometry");Require(sample.Speed>8 && sample.transform.up.y>.85f,"Vehicle class must accelerate upright: "+kind);if(sample.WheelVisuals!=null && sample.WheelVisuals[0]){Require(visualMotion>1,"Visible wheel must rotate: "+kind);}}catch(Exception e){Debug.LogError("SUNSET_SMOKE_FAILED "+e);result(false);}
                 Cars.Remove(sample);Destroy(sample.gameObject);
             }
             var crashCar=WorldBuilder.SpawnCar(this,new Vector3(3000,2,-1200),"Collision health check",Color.white,false,0);

@@ -29,7 +29,7 @@ namespace SunsetState
         }
         void CapturePlayer()
         {
-            Money=Mathf.Max(0,Money-500);CancelMission();EndCall(false);RoleIndex=13;CasualClothes=false;Escaped=false;Wanted=0;footArrest=0;ClearWantedResponse();EquipForRole();Player.Teleport(WorldBuilder.Places[13].Position);Player.SetColor(Roles[13].Color);Notify("Полиция задержала тебя. Ты в тюрьме: J — поручения или побег.");Save();
+            Money=Mathf.Max(0,Money-500);CancelMission();EndCall(false);RoleIndex=13;CasualClothes=false;Escaped=false;Wanted=0;footArrest=0;ClearWantedResponse();EquipForRole();Player.Teleport(RoleHome(13));Player.SetColor(Roles[13].Color);Notify("Полиция задержала тебя. Ты в тюрьме: J — поручения или побег.");Save();
         }
         void ClearWantedResponse()
         {foreach(var officer in responseOfficers)if(officer){officer.enabled=false;officer.gameObject.SetActive(false);Enemies.Remove(officer);Destroy(officer.gameObject);}foreach(var car in responseCars)if(car)DismissWantedCar(car);responseOfficers.Clear();responseCars.Clear();footArrest=0;}

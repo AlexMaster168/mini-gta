@@ -9,6 +9,12 @@ namespace SunsetState
     }
     public static class FleetCatalog
     {
+        static FleetCatalog()
+        {
+            var entries=new System.Collections.Generic.List<VehicleEntry>(Personal);
+            foreach(var variant in CarVariants.All)entries.Add(variant.Entry);
+            Personal=entries.ToArray();
+        }
         public static readonly VehicleEntry[] Personal={
             new VehicleEntry("Ferrari F8 · стилизация",VehicleKind.Supercar,"Низкое спортивное купе · авторская модель по мотивам"),
             new VehicleEntry("Tesla Model S · стилизация",VehicleKind.Electric,"Электроседан · быстрый старт, тихий привод"),
@@ -34,7 +40,9 @@ namespace SunsetState
             if(list.Count==0)return list.ToArray();
             if(!list.Exists(e=>e.Kind==VehicleKind.Motorcycle))list.Add(new VehicleEntry("Служебный мотоцикл",VehicleKind.Motorcycle));
             list.Add(new VehicleEntry("Служебный велосипед",VehicleKind.Bicycle));
-            list.Add(new VehicleEntry("Ferrari Response · стилизация",VehicleKind.Supercar));list.Add(new VehicleEntry("Tesla Service · стилизация",VehicleKind.Electric));return list.ToArray();
+            list.Add(new VehicleEntry("Ferrari Response · стилизация",VehicleKind.Supercar));list.Add(new VehicleEntry("Tesla Service · стилизация",VehicleKind.Electric));
+            foreach(var variant in CarVariants.All)list.Add(variant.Entry);
+            return list.ToArray();
         }
         static VehicleEntry[] BaseForRole(int role)
         {
@@ -98,7 +106,8 @@ namespace SunsetState
                 int attempts=0;while(Physics.CheckBox(pos+Vector3.up*2,new Vector3(4,1.5f,8)) && attempts++<12)pos.z+=25;
             }
             Player.Teleport(pos+Vector3.right*9);
-            var car=WorldBuilder.SpawnCar(this,pos,entry.Name,faction?Roles[RoleIndex].Color:new Color(.68f,.35f,.22f),false,0,entry.Kind);
+            var variant=CarVariants.Find(entry.Name);
+            var car=WorldBuilder.SpawnCar(this,pos,entry.Name,faction?Roles[RoleIndex].Color:variant!=null?variant.Paint:new Color(.68f,.35f,.22f),false,0,entry.Kind);
             car.Faction=faction?RoleIndex:-1;if(faction)WorldBuilder.AddServiceDetails(car,RoleIndex);
             spawnedVehicles.Enqueue(car);while(spawnedVehicles.Count>5){var old=spawnedVehicles.Dequeue();if(old){Cars.Remove(old);Destroy(old.gameObject);}}
             Player.Enter(car);Panel="";Time.timeScale=1;SetCursor(true);

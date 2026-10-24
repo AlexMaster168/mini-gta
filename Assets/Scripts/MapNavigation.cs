@@ -19,6 +19,7 @@ namespace SunsetState
         }
         public static List<Vector3> Route(Vector3 start,Vector3 goal)
         {
+            if(ViceCityIsland.Contains(start)!=ViceCityIsland.Contains(goal))return new List<Vector3>();
             Build();Vector3 originalStart=start,originalGoal=goal;bool leaving=FactionDistricts.InArmy(start)&&!FactionDistricts.InArmy(goal),entering=!FactionDistricts.InArmy(start)&&FactionDistricts.InArmy(goal);if(leaving)start=FactionDistricts.ArmyRoad;if(entering)goal=FactionDistricts.ArmyRoad;int from=Nearest(start),to=Nearest(goal),count=nodes.Count;var distance=new float[count];var previous=new int[count];var visited=new bool[count];
             for(int i=0;i<count;i++){distance[i]=float.MaxValue;previous[i]=-1;}distance[from]=0;
             for(int pass=0;pass<count;pass++)
@@ -29,7 +30,14 @@ namespace SunsetState
     public sealed partial class GameRoot
     {
         bool mapFocused;Vector3 mapCenter;float mapSpan=400,nextNavigation;List<Vector3> navigation=new List<Vector3>();Vector3 navigationGoal;WorldDestructible[] mapStructures;
-        Vector3? MapGoal=>gpsDestination.HasValue?gpsDestination:ActiveMission!=null?ActiveMission.Points[Step]:Call!=null?Call.Point:(Vector3?)null;
+        Vector3? MapGoal
+        {
+            get
+            {
+                Vector3? goal=gpsDestination.HasValue?gpsDestination:ActiveMission!=null?ActiveMission.Points[Step]:Call!=null?Call.Point:(Vector3?)null;
+                return goal.HasValue&&ViceCityIsland.Contains(goal.Value)==OnVice?goal:null;
+            }
+        }
         void MapLine(Rect clip,Vector2 a,Vector2 b,Color color,float thickness)
         {
             Vector2 delta=b-a;float low=0,high=1;
@@ -61,7 +69,7 @@ namespace SunsetState
         }
         void DrawPlayerMapArrow(Rect rect,bool full)
         {
-            Vector2 p=MapPoint(rect,Player.Position,full);p.x=Mathf.Clamp(p.x,rect.x+12,rect.xMax-12);p.y=Mathf.Clamp(p.y,rect.y+12,rect.yMax-12);
+            Vector2 p=MapPoint(rect,SavePosition,full);p.x=Mathf.Clamp(p.x,rect.x+12,rect.xMax-12);p.y=Mathf.Clamp(p.y,rect.y+12,rect.yMax-12);
             Transform facing=Player.Vehicle?Player.Vehicle.transform:Player.transform;float yaw=facing.eulerAngles.y*Mathf.Deg2Rad;Vector2 direction=new Vector2(Mathf.Sin(yaw),-Mathf.Cos(yaw))*11,side=new Vector2(-direction.y,direction.x)*.55f;
             MapLine(rect,p+direction,p-direction*.65f+side,Color.black,5);MapLine(rect,p+direction,p-direction*.65f-side,Color.black,5);MapLine(rect,p+direction,p-direction*.65f+side,Color.white,3);MapLine(rect,p+direction,p-direction*.65f-side,Color.white,3);
             if(full)MapCaption(rect,p+new Vector2(14,-10),"ТЫ");
@@ -77,15 +85,20 @@ namespace SunsetState
         void DrawRegionLabels(Rect rect)
         {
             if(mapFocused)return;
-            foreach(var city in new[]{Vector3.zero,StateBuilder.SanFierro,StateBuilder.LasVenturas,ViceCityIsland.Center})MapCaption(rect,MapPoint(rect,city)+new Vector2(-45,-35),StateBuilder.City(city));
+            if(OnVice)
+            {
+                for(int i=0;i<ViceCityIsland.Sites.Length;i++)MapCaption(rect,MapPoint(rect,ViceCityIsland.Sites[i])+new Vector2(8,-20),ViceCityIsland.SiteNames[i]);
+                MapCaption(rect,MapPoint(rect,ViceCityIsland.Bank)+new Vector2(8,8),"Островной банк");return;
+            }
+            foreach(var city in new[]{Vector3.zero,StateBuilder.SanFierro,StateBuilder.LasVenturas})MapCaption(rect,MapPoint(rect,city)+new Vector2(-45,-35),StateBuilder.City(city));
             for(int i=0;i<StateBuilder.ExpansionCenters.Length;i++)MapCaption(rect,MapPoint(rect,StateBuilder.ExpansionCenters[i])+new Vector2(-45,-30),StateBuilder.ExpansionNames[i]);
         }
         void DrawNavigationMap(float left,float h)
         {
-            Label(left,85,700,40,"КАРТА / НАВИГАЦИЯ",heading);float size=Mathf.Min(h-230,670);Rect rect=new Rect(left+20,145,size,size);float info=rect.xMax+25,width=left+1080-info;
+            Label(left,85,700,40,OnVice?"VICE CITY / КАРТА ОСТРОВА":"МАТЕРИК / КАРТА ШТАТА",heading);float size=Mathf.Min(h-230,670);Rect rect=new Rect(left+20,145,size,size);float info=rect.xMax+25,width=left+1080-info;
             if(mapRowStyle==null)mapRowStyle=new GUIStyle(button){fontSize=14,wordWrap=false,clipping=TextClipping.Clip,padding=new RectOffset(14,10,8,8)};
             DrawMap(rect,true);
-            if(Button(new Rect(info,145,(width-10)/2,42),"ВЕСЬ ШТАТ"))mapFocused=false;
+            if(Button(new Rect(info,145,(width-10)/2,42),OnVice?"ВЕСЬ ОСТРОВ":"ВЕСЬ МАТЕРИК"))mapFocused=false;
             if(Button(new Rect(info+(width+10)/2,145,(width-10)/2,42),"КО МНЕ")){mapFocused=true;mapCenter=SavePosition;mapSpan=450;}
             Label(info,203,width,65,"Белая стрелка — ты · жёлтая — маршрут\nЗелёный значок — 24/7\nВыбери отделение для подробного плана",small);
             var goal=MapGoal;float distance=goal.HasValue?Vector3.Distance(SavePosition,goal.Value):0;
@@ -93,7 +106,7 @@ namespace SunsetState
             Rect list=new Rect(info,333,width,h-410);RectBox(list,new Color(.055f,.085f,.085f));
             mapPlacesScroll=GUI.BeginScrollView(list,mapPlacesScroll,new Rect(0,0,width-22,WorldBuilder.Places.Count*48));
             for(int i=0;i<WorldBuilder.Places.Count;i++)
-            {var place=WorldBuilder.Places[i];Rect row=new Rect(3,i*48+3,width-29,42);GUI.color=Color.white;GUI.backgroundColor=new Color(.26f,.34f,.33f);if(GUI.Button(row,place.Name,mapRowStyle)){mapFocused=true;mapCenter=RoleHome(i)+Vector3.forward*20;mapSpan=i==3||i==13?330:180;}GUI.backgroundColor=Color.white;RectBox(new Rect(row.x+3,row.y+8,4,row.height-16),place.Color);}
+            {var place=WorldBuilder.Places[i];Rect row=new Rect(3,i*48+3,width-29,42);GUI.color=Color.white;GUI.backgroundColor=new Color(.26f,.34f,.33f);if(GUI.Button(row,OnVice?"Vice · "+Roles[i].Name:place.Name,mapRowStyle)){mapFocused=true;mapCenter=RoleHome(i)+Vector3.forward*20;mapSpan=i==3||i==13?330:180;}GUI.backgroundColor=Color.white;RectBox(new Rect(row.x+3,row.y+8,4,row.height-16),place.Color);}
             GUI.EndScrollView();
             if(mapFocused && Event.current.type==EventType.ScrollWheel && rect.Contains(Event.current.mousePosition)){mapSpan=Mathf.Clamp(mapSpan*Mathf.Pow(1.15f,Event.current.delta.y),100,3000);Event.current.Use();}
             Label(left+20,h-62,1040,38,"Колесо над картой — масштаб · список справа прокручивается · здания показаны цветными контурами",small);

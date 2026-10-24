@@ -13,7 +13,7 @@ namespace SunsetState
     }
     public sealed class Mission
     {
-        public string Title,Description; public Vector3[] Points; public string[] Steps; public int Reward; public bool Vehicle,Escape,Release,Combat,Fleeing; public float TimeLimit;
+        public string Title,Description; public Vector3[] Points; public string[] Steps; public int Reward; public bool Vehicle,Escape,Release,Combat,Fleeing,Vice; public float TimeLimit;
         public Mission(string title,string description,int reward,bool vehicle,Vector3[] points,params string[] steps){Title=title;Description=description;Reward=reward;Vehicle=vehicle;Points=points;Steps=steps;}
     }
     public sealed partial class GameRoot:MonoBehaviour
@@ -58,7 +58,7 @@ namespace SunsetState
         }
         void StartGame(bool load)
         {
-            if(load&&!Load()){StartGame(false);Notify(loadNotice);return;}if(!load){CancelMission();RoleIndex=0;CasualClothes=false;Money=2500;Completed=0;Wanted=0;Escaped=false;StoryProgress=new int[Roles.Length];StoryChoices=new int[Roles.Length];CareerXP=new int[Roles.Length];LoadOutfits(null,null,null);CourtOutcomes=new int[10];visaUntil=0;BankBalance=0;StateLaws=0;PersonalLicenses=0;OwnedGunMask=0;ShootingXP=0;Purchases=new int[6];Contraband=0;SelectedBoard=PersonalBoard.Skateboard;Hour=14;Player.Health=100;Player.Teleport(new Vector3(0,2,0));EquipForRole();}
+            if(load&&!Load()){StartGame(false);Notify(loadNotice);return;}if(!load){CancelMission();RoleIndex=0;CasualClothes=false;Money=2500;Completed=0;Wanted=0;Escaped=false;ViceStoryProgress=new int[18];ViceJobsCompleted=new int[18];StoryProgress=new int[Roles.Length];StoryChoices=new int[Roles.Length];CareerXP=new int[Roles.Length];LoadOutfits(null,null,null);CourtOutcomes=new int[10];visaUntil=0;BankBalance=0;StateLaws=0;PersonalLicenses=0;OwnedGunMask=0;ShootingXP=0;Purchases=new int[6];Contraband=0;SelectedBoard=PersonalBoard.Skateboard;Hour=14;Player.Health=100;Player.Teleport(new Vector3(0,2,0));EquipForRole();}
             Playing=true;Panel="";Time.timeScale=1;SetCursor(true);Player.SetColor(Roles[RoleIndex].Color);
             if(!load && !SmokeMode){Panel="roles";Time.timeScale=0;SetCursor(false);}
             if(load&&loadRecovered){Notify("Прогресс восстановлен из резервной копии сохранения.");return;}
@@ -102,7 +102,7 @@ namespace SunsetState
             Vector3 local=pursuer.transform.InverseTransformDirection(delta);float angle=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
             float throttle=delta.magnitude>9?(pursuer.Speed<60?.8f:0):pursuer.Speed>3?-1:0;
             pursuer.AIControls=new Vector2(Mathf.Clamp(angle/35,-1,1),throttle);
-            if(delta.magnitude<7){arrest+=Time.deltaTime;if(arrest>6){Money=Mathf.Max(0,Money-500);CancelMission();RoleIndex=13;Escaped=false;Wanted=0;EquipForRole();Player.Teleport(WorldBuilder.Places[13].Position);Player.SetColor(Roles[13].Color);Notify("Задержание. Ты в тюрьме. J — тюремные задания или побег.");arrest=0;}}
+            if(delta.magnitude<7){arrest+=Time.deltaTime;if(arrest>6){Money=Mathf.Max(0,Money-500);CancelMission();RoleIndex=13;Escaped=false;Wanted=0;EquipForRole();Player.Teleport(RoleHome(13));Player.SetColor(Roles[13].Color);Notify("Задержание. Ты в тюрьме. J — тюремные задания или побег.");arrest=0;}}
             else arrest=Mathf.Max(0,arrest-Time.deltaTime);
         }
         VehicleMotor pursuer;float arrest;
@@ -174,9 +174,11 @@ namespace SunsetState
         }
         void ActivateMission(Mission mission)
         {
+            foreach(var point in mission.Points)if(ViceCityIsland.Contains(point)!=OnVice){Notify("Это задание другого региона. Используй задания текущей карты.");return;}
+            activeViceStoryRole=-1;mission.Vice=OnVice;
             ClearHostage();courtResolved=false;roadRepairTarget=null;ActiveMission=mission;Step=0;hold=0;missionTime=ActiveMission.TimeLimit;Panel="";Time.timeScale=1;SetCursor(true);
             if(!marker){marker=GameObject.CreatePrimitive(PrimitiveType.Cylinder);marker.GetComponent<Collider>().enabled=false;Destroy(marker.GetComponent<Collider>());marker.GetComponent<Renderer>().sharedMaterial=WorldBuilder.Mat(new Color(.82f,1,.3f));}
-            gpsDestination=null;PhoneMessage(StoryBook.Stories[RoleIndex].Contact,ActiveMission.Title+"\n"+ActiveMission.Steps[0]);marker.SetActive(true);MoveMarker();Notify("Задание принято: "+ActiveMission.Title);
+            gpsDestination=null;PhoneMessage(CurrentContact,ActiveMission.Title+"\n"+ActiveMission.Steps[0]);marker.SetActive(true);MoveMarker();Notify("Задание принято: "+ActiveMission.Title);
             ActiveMission.Combat=ActiveMission.Combat||(activeCampaignRole>=0&&Armed);
             SpawnMissionEnemies();PrepareMafiaHostage();
             if(ActiveMission.Fleeing)
@@ -223,12 +225,16 @@ namespace SunsetState
             if((RoleIndex==9 && Step==1)||(RoleIndex==14 && Step==2)){Wanted=3;wantedTimer=0;Notify("Полиция вышла на след. Уходи от преследования!");}
             if(Step>=ActiveMission.Points.Length)
             {
-                bool release=ActiveMission.Release;int campaign=activeCampaignRole;int payout=MissionPay(ActiveMission.Reward);Money+=payout;Completed++;AwardXP(campaign>=0?220:100);Notify("Задание выполнено! +$"+payout);ClearMissionEnemies();ClearServiceObjective();ClearPursuitTarget();ActiveMission=null;activeCampaignRole=-1;marker.SetActive(false);missionVariant++;if(release){RoleIndex=0;Escaped=false;Wanted=0;Player.Teleport(WorldBuilder.Places[0].Position);Player.SetColor(Roles[0].Color);Notify("Поручение выполнено. Ты освобождён!");}if(campaign>=0)CompleteStoryChapter(campaign);Save();
+                bool release=ActiveMission.Release;int campaign=activeCampaignRole,viceCampaign=activeViceStoryRole;
+                if(ActiveMission.Vice)ViceJobsCompleted[RoleIndex]++;
+                int payout=MissionPay(ActiveMission.Reward);Money+=payout;Completed++;AwardXP(campaign>=0||viceCampaign>=0?220:100);Notify("Задание выполнено! +$"+payout);ClearMissionEnemies();ClearServiceObjective();ClearPursuitTarget();ActiveMission=null;activeCampaignRole=-1;activeViceStoryRole=-1;marker.SetActive(false);missionVariant++;
+                if(release){RoleIndex=0;Escaped=false;Wanted=0;Player.Teleport(RoleHome(0));Player.SetColor(Roles[0].Color);Notify("Поручение выполнено. Ты освобождён!");}
+                if(campaign>=0)CompleteStoryChapter(campaign);if(viceCampaign>=0)CompleteViceChapter(viceCampaign);Save();
             }
             else{MoveMarker();Notify(ActiveMission.Steps[Step]);}
         }
         float missionTime;
-        void CancelMission(){ClearHostage();roadRepairTarget=null;ActiveMission=null;activeCampaignRole=-1;hold=0;ClearMissionEnemies();ClearServiceObjective();ClearPursuitTarget();if(marker)marker.SetActive(false);}
+        void CancelMission(){ClearHostage();roadRepairTarget=null;ActiveMission=null;activeCampaignRole=-1;activeViceStoryRole=-1;hold=0;ClearMissionEnemies();ClearServiceObjective();ClearPursuitTarget();if(marker)marker.SetActive(false);}
         void SelectRole(int index)
         {
             StopTraining(false);ClearGovernorRescue();ClearCustody();CancelMission();RoleIndex=index;CasualClothes=false;Escaped=false;Wanted=index==9||index==14?1:0;Player.Teleport(RoleHome(index)+Vector3.right*4);Player.SetColor(Roles[index].Color);
@@ -293,6 +299,8 @@ namespace SunsetState
                 // The original red bridge on the LS—SF route
                 Vector3 bridge=Vector3.Lerp(StateBuilder.Routes[0][1],StateBuilder.Routes[0][2],.56f);
                 if(SegmentDistance(pt,new Vector2(bridge.x,bridge.z),new Vector2(bridge.x+40,bridge.z+55))<9)c=new Color(.8f,.2f,.12f);
+                // Vice City has its own map; keep all mainland northern districts visible here.
+                if(ViceCityIsland.Contains(new Vector3(wx,0,wz)))c=mid;
                 map.SetPixel(x,y,c);
             }map.Apply();
         }
@@ -365,8 +373,8 @@ namespace SunsetState
         }
         Vector2 MapPoint(Rect rect,Vector3 point,bool full=true)
         {
-            if(full && !mapFocused)return new Vector2(rect.x+(point.x-WorldLimits.MinX)/WorldLimits.Width*rect.width,rect.y+(1-(point.z-WorldLimits.MinZ)/WorldLimits.Depth)*rect.height);
-            Vector3 center=full?mapCenter:Player.Position;float span=full?mapSpan:1300;
+            if(full && !mapFocused)return new Vector2(rect.x+(point.x-RegionMapMin.x)/RegionMapWidth*rect.width,rect.y+(1-(point.z-RegionMapMin.z)/RegionMapDepth)*rect.height);
+            Vector3 center=full?mapCenter:SavePosition;float span=full?mapSpan:1300;
             return new Vector2(rect.center.x+(point.x-center.x)/span*rect.width,rect.center.y-(point.z-center.z)/span*rect.height);
         }
 
@@ -395,7 +403,7 @@ namespace SunsetState
         void DrawMap(Rect rect,bool full)
         {
             mapCaptions.Clear();
-            if(full && !mapFocused)GUI.DrawTexture(rect,map);else if(full)GUI.DrawTextureWithTexCoords(rect,map,new Rect((mapCenter.x-mapSpan*.5f-WorldLimits.MinX)/WorldLimits.Width,(mapCenter.z-mapSpan*.5f-WorldLimits.MinZ)/WorldLimits.Depth,mapSpan/WorldLimits.Width,mapSpan/WorldLimits.Depth));else GUI.DrawTextureWithTexCoords(rect,map,new Rect((Player.Position.x-650-WorldLimits.MinX)/WorldLimits.Width,(Player.Position.z-650-WorldLimits.MinZ)/WorldLimits.Depth,1300f/WorldLimits.Width,1300f/WorldLimits.Depth));
+            DrawRegionMapTexture(rect,full);
             DrawMapDetails(rect,full);
             foreach(var p in WorldBuilder.Places){Vector2 at=MapPoint(rect,OnVice?ViceCityIsland.Homes[p.Role]:p.Position,full);if(rect.Contains(at))RectBox(new Rect(at.x-3,at.y-3,6,6),p.Color);}
             if(ActiveMission!=null){var at=MapPoint(rect,ActiveMission.Points[Step],full);at.x=Mathf.Clamp(at.x,rect.x+6,rect.xMax-6);at.y=Mathf.Clamp(at.y,rect.y+6,rect.yMax-6);RectBox(new Rect(at.x-6,at.y-6,12,12),Color.yellow);}
@@ -453,7 +461,7 @@ namespace SunsetState
             else if(Panel=="jobs")
             {
                 if(DrawStoryJobs(left,h))return;
-                Label(left,85,950,45,"РАБОТА / "+Roles[RoleIndex].Name.ToUpper(),heading);
+                Label(left,85,950,45,(OnVice?"VICE CITY / РАБОТА / ":"МАТЕРИК / РАБОТА / ")+Roles[RoleIndex].Name.ToUpper(),heading);
                 if(Button(new Rect(left+600,88,235,38),"СЮЖЕТ МОЕЙ РОЛИ"))storyTab=true;
                 Label(left,135,1000,45,"Жёлтый маркер — этап задания. У законников вызовы 10-кодов приходят по рации автоматически: N — мегафон · C — допрос. У лицензеров: L — продажа лицензий.",small);
                 jobsScroll=GUI.BeginScrollView(new Rect(left,190,1080,h-255),jobsScroll,new Rect(0,0,1060,Mathf.CeilToInt(JobsPerRole/2f)*140));
