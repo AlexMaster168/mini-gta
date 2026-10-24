@@ -3,10 +3,13 @@ namespace SunsetState
 {
     public static class SpawnSafety
     {
+        static readonly Collider[] playerOverlaps=new Collider[64];
         public static bool ClearPlayer(Vector3 foot,Transform own=null)
         {
-            foreach(var hit in Physics.OverlapCapsule(foot+Vector3.up*.38f,foot+Vector3.up*1.45f,.3f,~(1<<2),QueryTriggerInteraction.Ignore))
-                if(!own || !hit.transform.IsChildOf(own))return false;
+            int count=Physics.OverlapCapsuleNonAlloc(foot+Vector3.up*.38f,foot+Vector3.up*1.45f,.3f,playerOverlaps,~(1<<2),QueryTriggerInteraction.Ignore);
+            if(count==playerOverlaps.Length)
+            {foreach(var hit in Physics.OverlapCapsule(foot+Vector3.up*.38f,foot+Vector3.up*1.45f,.3f,~(1<<2),QueryTriggerInteraction.Ignore))if(!own||!hit.transform.IsChildOf(own))return false;return true;}
+            for(int i=0;i<count;i++)if(!own||!playerOverlaps[i].transform.IsChildOf(own))return false;
             return true;
         }
         public static bool Ground(Vector3 requested,float rise,float drop,out RaycastHit ground,Transform own=null)

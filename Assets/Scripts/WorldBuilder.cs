@@ -125,7 +125,7 @@ namespace SunsetState
             {
                 Place place = Places[i];
                 var fleet=FleetCatalog.ForRole(i);
-                for(int j=0;j<fleet.Length;j++)
+                for(int j=0;j<Mathf.Min(fleet.Length,FleetCatalog.ParkedPerBase);j++)
                 {
                     var entry=fleet[j];Vector3 parking=i==3?place.Position+new Vector3(-48+j%3*17,0,22+j/3*15):place.Position+new Vector3(j*17,0,-6);
                     if(entry.Kind==VehicleKind.Helicopter){parking=new Vector3(Mathf.Round(place.Position.x/200)*200,1,place.Position.z+55);Box("Helipad",parking+Vector3.down*.8f,new Vector3(17,.2f,17),new Color(.25f,.3f,.28f),root);Box("H marking",parking+Vector3.down*.65f,new Vector3(1,.05f,7),Color.white,root,false);}

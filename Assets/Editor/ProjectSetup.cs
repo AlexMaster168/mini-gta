@@ -15,7 +15,7 @@ namespace SunsetState.Editor
             EditorSceneManager.SaveScene(scene,"Assets/Scenes/SanOro.unity");
             EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene("Assets/Scenes/SanOro.unity",true)};
             PlayerSettings.companyName="Sunset State";PlayerSettings.productName="Sunset State";
-            PlayerSettings.bundleVersion="0.3.4";
+            PlayerSettings.bundleVersion="0.3.5";
             PlayerSettings.defaultScreenWidth=1280;PlayerSettings.defaultScreenHeight=720;
             PlayerSettings.fullScreenMode=FullScreenMode.FullScreenWindow;
             PlayerSettings.runInBackground=false;PlayerSettings.colorSpace=ColorSpace.Gamma;

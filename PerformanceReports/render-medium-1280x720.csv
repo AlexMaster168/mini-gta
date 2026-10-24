@@ -1,0 +1,6 @@
+stage,median_ms,p95_ms,fps,draw_calls,main_thread_ms
+menu,16.65,17.62,60.1,2335,16.67
+city_idle,16.76,18.27,59.7,2310,16.75
+driving,16.68,19.28,60.0,2066,16.87
+vice_idle,16.71,17.81,59.9,305,16.67
+vice_driving,16.66,17.86,60.0,449,16.67

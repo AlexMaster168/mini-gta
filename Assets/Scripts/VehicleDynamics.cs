@@ -32,7 +32,7 @@ namespace SunsetState
                 float wheelRadius=radius;
                 if(model && model.WheelCenters!=null && model.WheelCenters.Length==Wheels.Length){wheel.transform.localPosition=model.WheelCenters[i]+Vector3.up*.12f;wheelRadius=Mathf.Clamp(model.WheelRadii[i],.2f,.7f);WheelVisuals[i]=model.transform.Find("Wheel"+i);}
                 var collider=wheel.AddComponent<WheelCollider>();Wheels[i]=collider;collider.radius=wheelRadius;collider.mass=tank?110:heavy?60:25;collider.suspensionDistance=tank?.42f:heavy?.32f:.24f;collider.wheelDampingRate=1.1f;
-                collider.forceAppPointDistance=.12f;collider.ConfigureVehicleSubsteps(5,12,15);
+                collider.forceAppPointDistance=.12f;collider.ConfigureVehicleSubsteps(5,3,heavy||tank?5:3);
                 var spring=collider.suspensionSpring;spring.spring=tank?140000:heavy?85000:Kind==VehicleKind.Bicycle?6500:bike?15000:35000;spring.damper=tank?11000:heavy?9000:Kind==VehicleKind.Bicycle?650:bike?1800:4500;spring.targetPosition=.5f;collider.suspensionSpring=spring;
                 var forward=collider.forwardFriction;forward.extremumSlip=.4f;forward.extremumValue=1;forward.asymptoteSlip=.9f;forward.asymptoteValue=.75f;forward.stiffness=1.7f;collider.forwardFriction=forward;
                 var sideways=collider.sidewaysFriction;sideways.extremumSlip=.22f;sideways.extremumValue=1;sideways.asymptoteSlip=.65f;sideways.asymptoteValue=.7f;sideways.stiffness=2.05f;collider.sidewaysFriction=sideways;

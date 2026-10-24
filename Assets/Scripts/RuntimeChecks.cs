@@ -36,6 +36,7 @@ namespace SunsetState
             yield return CheckCameraVehicles(value=>success &= value);
             try{CheckShootingRanges();}catch(Exception e){Debug.LogError("SUNSET_SMOKE_FAILED "+e);success=false;}
             yield return CheckWorldSimulation(value=>success &= value);
+            yield return CheckParkedFleetBudget(value=>success &= value);
             yield return CheckViceRegion(value=>success &= value);
             yield return CheckCarVariants(value=>success &= value);
             yield return CheckDriving(value=>success &= value);
@@ -107,6 +108,7 @@ namespace SunsetState
         {
             Require(Roles.Length==18 && WorldBuilder.Places.Count==18 && StoryBook.Stories.Length==18,"Every role needs headquarters and story");
             Require(Cars.Count>70,"World must contain traffic and faction fleets");
+            Require(Cars.Count<300,"World startup must not instantiate the entire expanded garage catalog");
             Require(StateBuilder.City(StateBuilder.SanFierro)=="САН-ФИЕРРО" && StateBuilder.City(StateBuilder.LasVenturas)=="ЛАС-ВЕНТУРАС","City locations");
             StartGame(false);
             for(int role=0;role<Roles.Length;role++)

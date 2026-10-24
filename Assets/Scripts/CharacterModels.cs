@@ -16,7 +16,7 @@ namespace SunsetState
             var model=Object.Instantiate(prefab,wrapper,false);model.name="Animated human";
             var animation=model.GetComponentInChildren<Animation>();
             if(animation){animation.playAutomatically=false;foreach(AnimationState state in animation)if(state.name.ToLowerInvariant().Contains("idle")){state.wrapMode=WrapMode.Loop;state.clip.SampleAnimation(model,0);animation.Play(state.name);break;}}
-            foreach(var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())skin.updateWhenOffscreen=true;
+            foreach(var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())skin.updateWhenOffscreen=false;
 
             {
                 var owned=new System.Collections.Generic.List<Material>();

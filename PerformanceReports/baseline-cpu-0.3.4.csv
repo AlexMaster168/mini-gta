@@ -1,0 +1,4 @@
+stage,median_ms,p95_ms,fps,draw_calls,main_thread_ms
+menu,16.71,23.22,59.8,0,16.80
+city_idle,367.19,404.58,2.7,0,370.51
+driving,369.40,402.59,2.7,0,368.28

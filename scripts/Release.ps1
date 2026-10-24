@@ -34,7 +34,10 @@ foreach ($file in Get-ChildItem -LiteralPath $build -Recurse -File) {
     New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
     Copy-Item -LiteralPath $file.FullName -Destination $destination
 }
-Copy-Item -LiteralPath README.md,THIRD_PARTY_NOTICES.md,VALIDATION.md -Destination $stage -Force
+Copy-Item -LiteralPath README.md,THIRD_PARTY_NOTICES.md,VALIDATION.md,PERFORMANCE.md -Destination $stage -Force
+foreach ($folder in @('Previews','PerformanceReports')) {
+    if (Test-Path -LiteralPath (Join-Path $root $folder)) { Copy-Item -LiteralPath (Join-Path $root $folder) -Destination $stage -Recurse -Force }
+}
 $launcher = '@echo off' + "`r`n" + 'start "Sunset State" /d "%~dp0" "%~dp0SunsetState.exe"' + "`r`n"
 [IO.File]::WriteAllText((Join-Path $stage 'Play.bat'), $launcher, [Text.Encoding]::ASCII)
 $files = @(foreach ($file in Get-ChildItem -LiteralPath $stage -Recurse -File | Sort-Object FullName) { [ordered]@{path=$file.FullName.Substring($stage.Length + 1).Replace('\','/');bytes=$file.Length;sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash} })

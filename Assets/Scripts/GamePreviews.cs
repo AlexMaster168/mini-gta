@@ -26,6 +26,7 @@ namespace SunsetState
         IEnumerator CaptureGamePreviews()
         {
             StartGame(false);Panel="";Time.timeScale=1;var camera=Camera.main;var follow=camera.GetComponent<FollowCamera>();follow.enabled=false;camera.farClipPlane=6000;RenderSettings.fog=false;
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-sunset-perf")>=0){RuntimeSettings.Apply();yield return RunPerformanceProbe();yield break;}
             if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-sunset-new-cars")>=0)
             {
                 SelectRole(0);Panel="";Time.timeScale=1;Player.Teleport(new Vector3(3300,2,-2100));

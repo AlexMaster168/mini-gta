@@ -318,6 +318,7 @@ namespace SunsetState
         void Label(float x,float y,float w,float h,string text,GUIStyle style=null){GUI.Label(new Rect(x,y,w,h),text,style??body);}
         void OnGUI()
         {
+            if(Playing&&Panel==""&&Event.current.type!=EventType.Repaint)return;
             if(!bootComplete){DrawLoading();return;}
             if(PreviewMode)PreviewRepaint();Styles();float scale=Mathf.Min(Screen.width/1280f,Screen.height/720f);GUI.matrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,Vector3.one*scale);
             float w=Screen.width/scale,h=Screen.height/scale;

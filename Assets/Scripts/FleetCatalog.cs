@@ -9,6 +9,7 @@ namespace SunsetState
     }
     public static class FleetCatalog
     {
+        public const int ParkedPerBase=4;
         static FleetCatalog()
         {
             var entries=new System.Collections.Generic.List<VehicleEntry>(Personal);

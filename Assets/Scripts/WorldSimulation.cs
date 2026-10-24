@@ -26,12 +26,18 @@ namespace SunsetState
         float nextSimulationCheck;Vector3 sleepingVelocity,sleepingAngular;CollisionDetectionMode wakingCollision;
         public void RefreshSimulationBudget(bool force=false)
         {
-            var game=GameRoot.Instance;if(!game||!game.Playing||!Body)return;
-            bool important=Driver||AIControls.HasValue||TestControls.HasValue||!Traffic||Flying||OnWater||HealthFraction<.99f||GetComponent<HostileAgent>()||game.SimulationPinned(gameObject);
+            var game=GameRoot.Instance;if(!game||!game.Player||!Body)return;
+            bool important=Driver||AIControls.HasValue||TestControls.HasValue||Flying||OnWater||HealthFraction<.99f||GetComponent<HostileAgent>()||game.SimulationPinned(gameObject);
             if(important||!RuntimeSettings.Data.LimitAmbient){WakeSimulation();return;}
             if(!force&&Time.unscaledTime<nextSimulationCheck)return;nextSimulationCheck=Time.unscaledTime+.25f;
             if(WaterBody.At(transform.position)!=null){WakeSimulation();return;}
             bool sleep=WorldSimulation.ShouldSleep(transform.position,SimulationDormant);
+            // Parked fleets must settle onto their wheels before suspending physics.
+            if(sleep&&!SimulationDormant&&!Traffic)
+            {
+                bool grounded=false;if(Wheels!=null)foreach(var wheel in Wheels)if(wheel.isGrounded){grounded=true;break;}
+                if(!grounded||Speed>3||transform.up.y<.85f)return;
+            }
             if(sleep&&!SimulationDormant&&!Body.isKinematic)
             {
                 sleepingVelocity=Body.linearVelocity;sleepingAngular=Body.angularVelocity;wakingCollision=Body.collisionDetectionMode;

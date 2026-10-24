@@ -5,6 +5,23 @@ namespace SunsetState
 {
     public sealed partial class GameRoot
     {
+        IEnumerator CheckParkedFleetBudget(Action<bool> result)
+        {
+            SelectRole(0);Player.Teleport(new Vector3(3300,2,-1800));
+            var parked=WorldBuilder.SpawnCar(this,new Vector3(4300,2,-1900),"Parked service budget check",Color.blue,false,0);parked.Faction=1;parked.TestControls=Vector2.zero;
+            yield return new WaitForSeconds(1.5f);parked.TestControls=null;Playing=false;
+            yield return new WaitForSeconds(.5f);
+            try
+            {
+                parked.RefreshSimulationBudget(true);Require(parked.SimulationDormant&&parked.Body.isKinematic,"Distant parked service car must suspend physics in menu");
+                Playing=true;Player.Teleport(parked.transform.position+Vector3.right*6);parked.RefreshSimulationBudget(true);
+                Require(!parked.SimulationDormant&&!parked.Body.isKinematic,"Approaching service car must restore physical interaction");
+                RoleIndex=1;Player.Enter(parked);Require(Player.Vehicle==parked,"Awakened parked vehicle can be driven by its faction");
+                Debug.Log("SUNSET_PARKED_FLEETS_MENU_SLEEP_APPROACH_WAKE_PHYSICS_OK");
+            }
+            catch(Exception e){Debug.LogError("SUNSET_SMOKE_FAILED "+e);result(false);}
+            Playing=true;Player.Teleport(new Vector3(0,2,0));Cars.Remove(parked);Destroy(parked.gameObject);SelectRole(0);
+        }
         IEnumerator CheckWorldSimulation(Action<bool> result)
         {
             SelectRole(0);Player.Teleport(new Vector3(3300,2,-1800));bool previousLimit=RuntimeSettings.Data.LimitAmbient;int quality=RuntimeSettings.Data.Quality;RuntimeSettings.Data.LimitAmbient=true;RuntimeSettings.Data.Quality=1;

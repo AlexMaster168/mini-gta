@@ -58,8 +58,8 @@ namespace SunsetState
         void FixedUpdate()
         {
             var game = GameRoot.Instance;
-            if (!game || !game.Playing || game.Panel != "") return;
-            RefreshSimulationBudget();if(SimulationDormant)return;
+            if(!game)return;RefreshSimulationBudget();
+            if(!game.Playing||game.Panel!=""||SimulationDormant)return;
             if(GetComponent<VehicleWaterState>().Flooded){if(Wheels!=null)foreach(var wheel in Wheels){wheel.motorTorque=0;wheel.brakeTorque=0;}Body.useGravity=true;return;}
             if(Durability<=0){if(Wheels!=null)foreach(var wheel in Wheels){wheel.motorTorque=0;wheel.brakeTorque=10000;}return;}
             float throttle = 0, steer = 0;
