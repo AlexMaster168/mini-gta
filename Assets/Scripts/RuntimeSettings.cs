@@ -31,7 +31,13 @@ namespace SunsetState
         {
             Data.Normalize();AudioListener.volume=Data.Master;StateRadio.Volume=Data.Music;VehicleAudio.EngineVolume=Data.Engine;
             QualitySettings.vSyncCount=Data.VSync?1:0;Application.targetFrameRate=Data.FrameLimit;QualitySettings.antiAliasing=Data.Quality==0?0:Data.Quality==1?2:4;QualitySettings.shadows=Data.Quality==0?ShadowQuality.Disable:Data.Quality==1?ShadowQuality.HardOnly:ShadowQuality.All;QualitySettings.shadowDistance=Data.Quality==0?0:Data.Quality==1?90:150;
-            if(Camera.main)Camera.main.farClipPlane=Data.Quality==0?1800:Data.Quality==1?3500:5000;
+            if(Camera.main)
+            {
+                var camera=Camera.main;camera.farClipPlane=Data.Quality==0?1800:Data.Quality==1?3500:5000;
+                // Street props and low-rise blocks stop drawing at a distance; tall buildings keep the skyline.
+                var cull=new float[32];cull[CityFill.PropLayer]=Data.Quality==0?220:Data.Quality==1?320:420;cull[CityFill.LowRiseLayer]=Data.Quality==0?900:Data.Quality==1?1500:2000;
+                camera.layerCullDistances=cull;camera.layerCullSpherical=true;
+            }
             if(display&&!testing){int width=Display.main.systemWidth,height=Display.main.systemHeight;if(width>0&&height>0)Screen.SetResolution(Data.Fullscreen?width:Mathf.Min(width,Data.Width),Data.Fullscreen?height:Mathf.Min(height,Data.Height),Data.Fullscreen?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);}
         }
         public static void Save()

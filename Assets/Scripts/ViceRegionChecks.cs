@@ -19,7 +19,7 @@ namespace SunsetState
                 Require(RegionMapWidth==2200&&RegionMapDepth==2200,"Island uses its own map extent");
                 Require(ViceCityIsland.Contains(ConvenienceStores.Locations[3]),"Island shop must be created on supported island ground");
                 var rect=new Rect(0,0,600,600);var center=MapPoint(rect,ViceCityIsland.Center);
-                Require(Vector2.Distance(center,rect.center)<.01f,"Island map centered on Vice City");
+                Require(Vector2.Distance(center,rect.center)<.01f,"Island map centered on Коралл-Бэй");
                 CreateViceMap();Require(viceMap.width==512,"Dedicated island map texture");
                 for(int role=0;role<18;role++)
                 {
@@ -28,7 +28,7 @@ namespace SunsetState
                     {
                         RoleIndex=role;var job=MakeMission(chapter);var story=MakeStoryMission(role,chapter,0);
                         Require(job.Vice&&story.Vice&&titles.Add(job.Title),"Ten distinct island jobs per role");
-                        Require(story.Title.Contains("Vice City")&&story.Description.Contains("Отдельная островная история"),"Distinct island story text");
+                        Require(story.Title.Contains("Коралл-Бэй")&&story.Description.Contains("Отдельная островная история"),"Distinct island story text");
                         foreach(var point in job.Points)
                         {
                             Require(ViceCityIsland.Contains(point),"Island job never points to mainland");

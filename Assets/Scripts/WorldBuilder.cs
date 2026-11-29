@@ -27,7 +27,7 @@ namespace SunsetState
             obj.transform.position = position; obj.transform.localScale = scale;
             if (parent) obj.transform.SetParent(parent, true);
             obj.GetComponent<Renderer>().sharedMaterial = Mat(color);
-            if(collider && (name=="City building" || name=="Casino district building" || name=="San Fierro townhouse" || name=="Cell block" || name=="Guard tower"))InteriorSystem.Register(obj,scale,name=="City building"?"Городское здание":name=="Cell block"?"Тюремный корпус":name=="Guard tower"?"Пост охраны":name=="San Fierro townhouse"?"Дом в Сан-Фиерро":"Казино Лас-Вентураса",name=="Cell block"?13:name=="Guard tower"?12:-1);
+            if(collider && (name=="City building" || name=="Casino district building" || name=="San Fierro townhouse" || name=="Cell block" || name=="Guard tower"))InteriorSystem.Register(obj,scale,name=="City building"?"Городское здание":name=="Cell block"?"Тюремный корпус":name=="Guard tower"?"Пост охраны":name=="San Fierro townhouse"?"Дом в Сан-Карло":"Казино Мираж-Сити",name=="Cell block"?13:name=="Guard tower"?12:-1);
             if(collider)WorldDestructible.Configure(obj,name,scale);
             if (!collider) { obj.GetComponent<Collider>().enabled=false;Object.Destroy(obj.GetComponent<Collider>()); obj.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; }
             return obj;
@@ -38,56 +38,18 @@ namespace SunsetState
             var root = new GameObject("San Oro County — procedural world").transform;
             var ground = new Color(.47f, .51f, .35f);
             WaterBody.BuildGround(root,ground);GameRoot.BuildStopSigns(root);
-            Box("Pacific water", new Vector3(-1140, -.1f, 0), new Vector3(420, 1, 2500), new Color(.14f, .43f, .53f), root,false);
+            CityFill.AsWater(Box("Pacific water", new Vector3(-1140, -.1f, 0), new Vector3(420, 1, 2500), new Color(.14f, .43f, .53f), root,false),new Color(.08f,.34f,.45f),new Color(.28f,.6f,.66f));
             Box("West beach", new Vector3(-900, .02f, 0), new Vector3(90, .1f, 2200), new Color(.82f, .74f, .52f), root);
-            var asphalt = new Color(.18f, .2f, .21f);
-            var sidewalk = new Color(.56f, .56f, .51f);
-            for (int i = -4; i <= 4; i++)
-            {
-                float p = i * 200;
-                Box("Street N-S " + i, new Vector3(p, .015f, 0), new Vector3(26, .1f, 1820), asphalt, root);
-                Box("Street E-W " + i, new Vector3(0, .02f, p), new Vector3(1820, .1f, 26), asphalt, root);
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    Box("Sidewalk", new Vector3(p + side * 17, .15f, 0), new Vector3(7, .3f, 1810), sidewalk, root);
-                    Box("Sidewalk", new Vector3(0, .15f, p + side * 17), new Vector3(1810, .3f, 7), sidewalk, root);
-                }
-                for (int d = -880; d <= 880; d += 16)
-                {
-                    if (Mathf.Abs(d - Mathf.Round(d / 200f) * 200) < 22) continue;
-                    Box("Lane marking", new Vector3(p, .085f, d), new Vector3(.23f, .02f, 6), new Color(.94f,.79f,.34f), root, false);
-                    Box("Lane marking", new Vector3(d, .09f, p), new Vector3(6, .02f, .23f), new Color(.94f,.79f,.34f), root, false);
-                }
-            }
+            CityFill.Reset();
+            CityFill.Streets(root,MainGrid,"City street");
             for (int x = -4; x < 4; x++) for (int z = -4; z < 4; z++)
             {
                 Vector3 center = new Vector3(x * 200 + 100, 0, z * 200 + 100);
                 bool park = (x == -2 && z == 0) || (x == 1 && z == 2) || (x == -4 && z == -1);
-                if (park)
-                {
-                    Box("Park lawn", center + Vector3.up * .2f, new Vector3(150, .4f, 150), new Color(.3f,.48f,.28f), root);
-                    Box("Park path", center + Vector3.up * .44f, new Vector3(8,.05f,150), sidewalk, root);
-                    for (int t = 0; t < 16; t++) Tree(center + new Vector3(Random.Range(-65,65),0,Random.Range(-65,65)), root);
-                    continue;
-                }
-                for (int bx = -1; bx <= 1; bx += 2) for (int bz = -1; bz <= 1; bz += 2)
-                {
-                    Vector3 pos = center + new Vector3(bx * 41, 0, bz * 41);
-                    bool downtown = Mathf.Abs(center.x) < 320 && Mathf.Abs(center.z) < 320;
-                    float height = downtown ? Random.Range(25,80) : Random.Range(7,23);
-                    Color facade = Color.Lerp(new Color(.45f,.48f,.45f), new Color(.76f,.66f,.51f),Random.value);
-                    float width = Random.Range(29,48), depth = Random.Range(28,47);
-                    Box("City building",pos+Vector3.up*height/2,new Vector3(width,height,depth),facade,root);
-                    Box("Flat roof",pos+Vector3.up*(height+.4f),new Vector3(width+1,.8f,depth+1),new Color(.27f,.31f,.3f),root);
-                    // Window strips keep the city legible without thousands of individual windows.
-                    for (float floor = 3; floor < height-1; floor += 5)
-                    {
-                        var glass = new Color(.23f,.39f,.43f);
-                        Box("Windows",pos+new Vector3(0,floor,depth/2+.03f),new Vector3(width*.8f,1.8f,.08f),glass,root,false);
-                        Box("Windows",pos+new Vector3(width/2+.03f,floor,0),new Vector3(.08f,1.8f,depth*.8f),glass,root,false);
-                    }
-                }
-                for (int t = 0; t < 3; t++) Tree(center + new Vector3(-74,0,-65+t*58),root);
+                if (!park) continue;
+                Box("Park lawn", center + Vector3.up * .2f, new Vector3(150, .4f, 150), new Color(.3f,.48f,.28f), root);
+                Box("Park path", center + Vector3.up * .44f, new Vector3(8,.05f,150), MainGrid.Pavement, root);
+                for (int t = 0; t < 16; t++) Tree(center + new Vector3(Random.Range(-65,65),0,Random.Range(-65,65)), root);
             }
             Places.Add(new Place("Центр занятости", 30, 0, new Color(.83f,.98f,.46f), 0));
             Places.Add(new Place("Полицейский департамент", -370, 200, new Color(.3f,.6f,1), 1));
@@ -98,7 +60,7 @@ namespace SunsetState
             Places.Add(new Place("Таксопарк", 30, -200, new Color(1,.83f,.25f), 6));
             Places.Add(new Place("Транспортная компания", 630, -600, new Color(.65f,.75f,.86f), 7));
             Places.Add(new Place("Автомастерская", -570, -200, new Color(.3f,.84f,.78f), 8));
-            Places.Add(new Place("Район Grove", -570, -600, new Color(.43f,.8f,.36f), 9));
+            Places.Add(new Place("Район Сикамор", -570, -600, new Color(.43f,.8f,.36f), 9));
             Places.Add(new Place("Мэрия San Oro", 30, 400, new Color(.8f,.67f,1), 10));
             Places.Add(new Place("Центр лицензирования", -370, -400, new Color(.4f,.88f,1), 11));
             Places.Add(new Place("Администрация тюрьмы", 930, -400, new Color(.6f,.68f,.78f), 12));
@@ -107,6 +69,9 @@ namespace SunsetState
             Places.Add(new Place("Суд и адвокатская коллегия", 230, -600, new Color(.55f,.72f,.87f), 15));
             Places.Add(new Place("Особняк мафии", -170, 600, new Color(.6f,.35f,.7f), 16));
             Places.Add(new Place("Резиденция губернатора", 30, 600, new Color(.85f,.7f,.35f), 17));
+            // Headquarters sit inside their block so yards, fences and fleets never cover a street.
+            // The army base and the prison keep their own hand-placed layouts.
+            foreach(var place in Places)if(place.Role!=3&&place.Role!=12&&place.Role!=13)place.Position+=new Vector3(36,0,45);
             PrisonBuilder.Build(game,root);
             StateBuilder.Build(game,root);
             foreach (Place place in Places)
@@ -128,30 +93,15 @@ namespace SunsetState
                 for(int j=0;j<Mathf.Min(fleet.Length,FleetCatalog.ParkedPerBase);j++)
                 {
                     var entry=fleet[j];Vector3 parking=i==3?place.Position+new Vector3(-48+j%3*17,0,22+j/3*15):place.Position+new Vector3(j*17,0,-6);
-                    if(entry.Kind==VehicleKind.Helicopter){parking=new Vector3(Mathf.Round(place.Position.x/200)*200,1,place.Position.z+55);Box("Helipad",parking+Vector3.down*.8f,new Vector3(17,.2f,17),new Color(.25f,.3f,.28f),root);Box("H marking",parking+Vector3.down*.65f,new Vector3(1,.05f,7),Color.white,root,false);}
+                    if(entry.Kind==VehicleKind.Helicopter){parking=i==3?new Vector3(Mathf.Round(place.Position.x/200)*200,1,place.Position.z+55):place.Position+new Vector3(30,0,58);Box("Helipad",parking+Vector3.down*.8f,new Vector3(17,.2f,17),new Color(.25f,.3f,.28f),root);Box("H marking",parking+Vector3.down*.65f,new Vector3(1,.05f,7),Color.white,root,false);}
                     var car=SpawnCar(game,parking,entry.Name,place.Color,false,90,entry.Kind);car.Faction=i;
                     AddServiceDetails(car,i);
                 }
             }
             Box("Marina pier",new Vector3(-963,.5f,200),new Vector3(110,.7f,9),new Color(.4f,.3f,.2f),root);
             SpawnCar(game,new Vector3(-1020,1,210),"Coastline · катер",Color.white,false,0,VehicleKind.Boat);
-            SpawnCar(game,new Vector3(10,1,-10),"Личный Sultan",new Color(.72f,.32f,.2f),false,90,VehicleKind.Sport);
+            SpawnCar(game,new Vector3(10,1,-10),"Личный Vortex",new Color(.72f,.32f,.2f),false,90,VehicleKind.Sport);
             SpawnCar(game,new Vector3(-10,1,-8),"Личный Roadster",new Color(.2f,.22f,.26f),false,90,VehicleKind.Motorcycle);
-            for (int i = 0; i < 28; i++)
-            {
-                int lane = Random.Range(-4,5); float along = Random.Range(-780f,780f);
-                bool vertical = i%2==0;
-                SpawnCar(game,vertical ? new Vector3(lane*200+6,1,along) : new Vector3(along,1,lane*200-6),"Городской автомобиль",Color.HSVToRGB(Random.value,.35f,.75f),true,vertical ? 0:90);
-            }
-            for (int i = 0; i < 65; i++)
-            {
-                int road = Random.Range(-4,5); float along = Random.Range(-790f,790f);
-                var npc = new GameObject("Горожанин");
-                npc.transform.position = new Vector3(road*200+17,.3f,along);
-                var capsule=npc.AddComponent<CapsuleCollider>();capsule.height=1.8f;capsule.radius=.3f;capsule.center=Vector3.up*.9f;
-                CharacterModels.Create(npc.transform,i%3==0?10:0,Color.HSVToRGB(Random.value,.4f,.7f),i%2==0,i%3);
-                npc.AddComponent<Pedestrian>();npc.AddComponent<AmbientActorBudget>();
-            }
             for (int i = 0; i < 22; i++)
             {
                 var hill = GameObject.CreatePrimitive(PrimitiveType.Sphere); hill.name = "Desert mountain";
@@ -159,13 +109,17 @@ namespace SunsetState
                 hill.transform.localScale = new Vector3(240,Random.Range(100,230),230);
                 hill.GetComponent<Renderer>().sharedMaterial = Mat(new Color(.61f,.53f,.38f));
             }
-            StateBank.Build(root);ViceCityIsland.Build(game,root);ConvenienceStores.Build(root);
+            StateBank.Build(root);ViceCityIsland.Build(game,root);CoralBridge.Build(root);ConvenienceStores.Build(root);
             FactionDistricts.Build(game,root);BlackMarket.Build(root);
             RoadServiceObject.Build(root);
             BuildAirport(root);
             BuildPalms(root);
             EnemyOutpost.Build(game,root);
             ShootingRanges.Build(root);
+            StreetActivities.Build(game,root);
+            Populate(game,root);
+            StreetActivities.PlaceCaches(root);
+            CityFill.Horizon(root);
             PatrolDrone.Spawn(Places[1].Position+Vector3.up*20,1);PatrolDrone.Spawn(Places[2].Position+Vector3.up*24,2);PatrolDrone.Spawn(StateBuilder.EastPort+Vector3.up*22,2);
             var sun = new GameObject("Sun").AddComponent<Light>(); sun.type=LightType.Directional;
             sun.transform.rotation=Quaternion.Euler(48,-35,0); sun.intensity=1.15f; sun.shadows=LightShadows.Soft; game.Sun=sun;
@@ -174,7 +128,41 @@ namespace SunsetState
             Camera.main.backgroundColor=RenderSettings.fogColor; Camera.main.farClipPlane=3500;
             WorldDestructible.BindWorld(root);
             Physics.SyncTransforms();foreach(var car in game.Cars)if(car && !car.OnWater)car.GetComponent<VehicleRecovery>().ValidateSpawn();
-            var staticObjects=new List<GameObject>();foreach(var filter in root.GetComponentsInChildren<MeshFilter>())if(!filter.GetComponent<TextMesh>())staticObjects.Add(filter.gameObject);StaticBatchingUtility.Combine(staticObjects.ToArray(),root.gameObject);
+            CityFill.MergeStatic(root);
+            var staticObjects=new List<GameObject>();foreach(var filter in root.GetComponentsInChildren<MeshFilter>())if(!filter.GetComponent<TextMesh>()&&filter.name!="Merged street geometry"&&filter.GetComponent<MeshRenderer>()&&filter.GetComponent<MeshRenderer>().enabled&&!filter.GetComponentInParent<FactionBarrier>())staticObjects.Add(filter.gameObject);StaticBatchingUtility.Combine(staticObjects.ToArray(),root.gameObject);
+        }
+        public static readonly StreetGrid MainGrid=new StreetGrid{Center=Vector3.zero,Half=4,Spacing=200,RoadWidth=26,Length=1820,Ground=0,Walk=7,Asphalt=new Color(.18f,.2f,.21f),Pavement=new Color(.56f,.56f,.51f),Markings=true};
+        static readonly Color[] Concrete={new Color(.62f,.62f,.58f),new Color(.55f,.57f,.56f),new Color(.7f,.66f,.58f),new Color(.47f,.5f,.5f),new Color(.66f,.6f,.52f),new Color(.58f,.52f,.47f)};
+        static readonly Color[] Brick={new Color(.6f,.42f,.34f),new Color(.66f,.55f,.43f),new Color(.72f,.68f,.6f),new Color(.52f,.47f,.42f),new Color(.78f,.74f,.66f)};
+        static readonly Color[] Pastel={new Color(.93f,.72f,.76f),new Color(.6f,.84f,.85f),new Color(.95f,.9f,.72f),new Color(.78f,.73f,.92f),new Color(.98f,.82f,.66f),new Color(.86f,.93f,.86f)};
+        static readonly Color[] Desert={new Color(.76f,.64f,.46f),new Color(.66f,.5f,.4f),new Color(.82f,.75f,.6f),new Color(.6f,.55f,.5f)};
+        static Zone Make(float minH,float maxH,float minW,float maxW,float minD,float maxD,float gap,Color[] walls,Color glass,float tower=0,bool neon=false,bool trees=false,float floor=3.4f,float fill=.62f)
+            =>new Zone{MinHeight=minH,MaxHeight=maxH,MinWidth=minW,MaxWidth=maxW,MinDepth=minD,MaxDepth=maxD,Gap=gap,Walls=walls,Glass=glass,TowerChance=tower,Neon=neon,Trees=trees,Floor=floor,Bay=3.2f,Fill=fill};
+        // Fills every city after landmarks exist: perimeter buildings, street furniture, lane traffic,
+        // parked cars and sidewalk pedestrians. Lots that touch a landmark, yard, entrance or highway are skipped.
+        static void Populate(GameRoot game,Transform root)
+        {
+            var glass=new Color(.16f,.27f,.31f);var blue=new Color(.18f,.32f,.42f);
+            CityFill.Avoid(StateBank.Location);foreach(var p in ConvenienceStores.Locations)CityFill.Avoid(p);foreach(var p in BlackMarket.Points)CityFill.Avoid(p);foreach(var p in ShootingRanges.Centers)CityFill.Avoid(p);
+            foreach(var p in ViceCityIsland.Sites)CityFill.Avoid(p);CityFill.Avoid(ViceCityIsland.Bank);foreach(var p in ViceCityIsland.Homes)CityFill.Avoid(p);
+            CityFill.Blocks(root,MainGrid,c=>
+            {
+                float d=Mathf.Max(Mathf.Abs(c.x),Mathf.Abs(c.z));
+                if(d<320)return Make(34,92,20,36,22,34,3,Concrete,blue,.18f,floor:3.6f,fill:.7f);
+                if(d<560)return Make(14,36,16,30,18,28,4,Brick,glass,.05f);
+                return Make(7,16,12,22,12,20,7,Brick,glass,0,trees:true,floor:3.1f,fill:.5f);
+            },"City building");
+            var bay=StateBuilder.CityGrid(StateBuilder.SanFierro);var mirage=StateBuilder.CityGrid(StateBuilder.LasVenturas);
+            CityFill.Blocks(root,bay,c=>Make(9,30,11,20,14,24,3,Pastel,glass,.06f,trees:true,floor:3.2f,fill:.55f),"San Fierro townhouse");
+            CityFill.Blocks(root,mirage,c=>{bool strip=Mathf.Abs(c.x-StateBuilder.LasVenturas.x)<330;return strip?Make(28,75,24,40,22,32,4,Desert,new Color(.3f,.24f,.16f),.2f,neon:true,floor:3.8f,fill:.72f):Make(8,20,14,26,14,24,6,Desert,glass,0,floor:3.2f,fill:.5f);},"Casino district building");
+            CityFill.Blocks(root,ViceCityIsland.Grid,c=>{bool shore=c.x-ViceCityIsland.Center.x>380;return shore?Make(20,48,24,38,20,30,5,Pastel,new Color(.2f,.42f,.48f),.15f,trees:true,floor:3.2f,fill:.66f):Make(7,18,12,24,12,22,5,Pastel,glass,.04f,trees:true,floor:3.1f,fill:.52f);},"City building");
+            foreach(var center in StateBuilder.ExpansionCenters)CityFill.Blocks(root,StateBuilder.DistrictGrid(center),c=>Make(4,8,9,14,9,14,14,Brick,glass,0,trees:true,floor:3f,fill:.45f),"City block");
+            CityFill.Props(root,MainGrid,true,false,.3f);CityFill.Props(root,bay,true,false,.25f);CityFill.Props(root,mirage,false,true,.2f);CityFill.Props(root,ViceCityIsland.Grid,false,true,.25f);
+            Physics.SyncTransforms();
+            CityFill.Traffic(game,Vector3.zero,820,56,0);CityFill.Traffic(game,StateBuilder.SanFierro,500,18,.07f);CityFill.Traffic(game,StateBuilder.LasVenturas,500,18,.07f);
+            CityFill.Traffic(game,ViceCityIsland.Center,660,22,.25f);foreach(var center in StateBuilder.ExpansionCenters)CityFill.Traffic(game,center,170,2,0);
+            CityFill.Parked(game,MainGrid,26);CityFill.Parked(game,bay,8);CityFill.Parked(game,mirage,8);CityFill.Parked(game,ViceCityIsland.Grid,10);
+            CityFill.Pedestrians(MainGrid,120);CityFill.Pedestrians(bay,28);CityFill.Pedestrians(mirage,28);CityFill.Pedestrians(ViceCityIsland.Grid,36);
         }
         public static VehicleMotor SpawnCar(GameRoot game,Vector3 position,string name,Color color,bool traffic,float yaw,VehicleKind kind=VehicleKind.Sedan)
         {
@@ -336,8 +324,8 @@ namespace SunsetState
             Box("Airport control tower",new Vector3(60,6,-1000),new Vector3(8,12,8),new Color(.7f,.72f,.75f),parent);
             Box("Tower glass deck",new Vector3(60,12.6f,-1000),new Vector3(11,2.4f,11),new Color(.2f,.4f,.46f),parent);
             Box("Airport apron",new Vector3(-20,.04f,-1005),new Vector3(60,.1f,30),palephalt,parent);
-            var label=new GameObject("Los Santos Airport");label.transform.position=new Vector3(0,8,-1096);label.transform.rotation=Quaternion.Euler(0,180,0);
-            var text=label.AddComponent<TextMesh>();text.text="LOS SANTOS AIRPORT";text.fontSize=42;text.characterSize=.09f;text.anchor=TextAnchor.MiddleCenter;SetFont(text);
+            var label=new GameObject("San Oro Airport");label.transform.position=new Vector3(0,8,-1096);label.transform.rotation=Quaternion.Euler(0,180,0);
+            var text=label.AddComponent<TextMesh>();text.text="SAN ORO AIRPORT";text.fontSize=42;text.characterSize=.09f;text.anchor=TextAnchor.MiddleCenter;SetFont(text);
         }
         static void BuildPalms(Transform parent)
         {
@@ -373,8 +361,34 @@ namespace SunsetState
         public float Health=100;public bool Neutralized;
         public void TakeVehicleDamage(float damage){if(Neutralized)return;Health=Mathf.Max(0,Health-damage);Neutralized=Health<=0;CivilianKnockdown.Fall(gameObject,Neutralized);}
         Vector3 origin;float phase;NpcGroundMotor locomotion;
+        // Optional street grid: pedestrians spawned by the city walk sidewalks block to block.
+        bool onGrid;Vector3 gridCenter,stuckFrom;float stuckTimer;float gridSpacing,gridHalf,curb;bool alongZ;float line,heading=1,walkLeft,pause,pace;
+        public void UseGrid(Vector3 center,float spacing,int half,float sidewalkOffset,bool walkAlongZ,float lineCoordinate)
+        {onGrid=true;gridCenter=center;gridSpacing=spacing;gridHalf=half*spacing;curb=sidewalkOffset;alongZ=walkAlongZ;line=lineCoordinate;heading=Random.value<.5f?-1:1;walkLeft=Random.Range(40,260);pace=Random.Range(1.35f,1.9f);}
         void Start(){locomotion=gameObject.AddComponent<NpcGroundMotor>();locomotion.Initialize();origin=transform.position;phase=Random.value*10;}
-        void Update(){if(!Neutralized && !GetComponent<CivilianKnockdown>() && GameRoot.Instance && GameRoot.Instance.Playing && GameRoot.Instance.Panel==""){float t=Time.time*.12f+phase;Vector3 delta=origin+Vector3.forward*Mathf.Sin(t)*14-transform.position;delta.y=0;locomotion.Move(Vector3.ClampMagnitude(delta,1)*1.7f);if(delta.sqrMagnitude>.1f)transform.rotation=Quaternion.LookRotation(delta);}}
+        void Update()
+        {
+            if(Neutralized || GetComponent<CivilianKnockdown>() || !GameRoot.Instance || !GameRoot.Instance.Playing || GameRoot.Instance.Panel!="")return;
+            if(!onGrid){float t=Time.time*.12f+phase;Vector3 delta=origin+Vector3.forward*Mathf.Sin(t)*14-transform.position;delta.y=0;locomotion.Move(Vector3.ClampMagnitude(delta,1)*1.7f);if(delta.sqrMagnitude>.1f)transform.rotation=Quaternion.LookRotation(delta);return;}
+            if(pause>0){pause-=Time.deltaTime;return;}
+            Vector3 local=transform.position-gridCenter;float along=alongZ?local.z:local.x;
+            // Turn around at the edge of the district, occasionally stop, and turn at junctions.
+            if(Mathf.Abs(along)>gridHalf-4&&Mathf.Sign(along)==heading){heading=-heading;pause=Random.Range(.5f,2);}
+            walkLeft-=pace*Time.deltaTime;
+            if(walkLeft<=0)
+            {
+                walkLeft=Random.Range(40,260);float junction=Mathf.Round(along/gridSpacing)*gridSpacing;
+                if(Mathf.Abs(along-junction)<curb+4&&Random.value<.55f)
+                {float side=along<junction?-1:1;float cross=Mathf.Clamp(junction,-gridHalf,gridHalf);alongZ=!alongZ;line=cross+side*curb;heading=Random.value<.5f?-1:1;}
+                else if(Random.value<.35f)heading=-heading;
+                pause=Random.Range(.8f,3.5f);return;
+            }
+            Vector3 target=alongZ?new Vector3(line,0,along+heading*4):new Vector3(along+heading*4,0,line);target+=new Vector3(gridCenter.x,0,gridCenter.z);
+            Vector3 move=target-transform.position;move.y=0;
+            // Walked into a fence, car or wall: turn around instead of pushing forever.
+            stuckTimer+=Time.deltaTime;if(stuckTimer>2){if(Vector3.Distance(transform.position,stuckFrom)<.6f){heading=-heading;pause=Random.Range(.3f,1.2f);}stuckFrom=transform.position;stuckTimer=0;}
+            locomotion.Move(Vector3.ClampMagnitude(move,1)*pace);if(move.sqrMagnitude>.1f)transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(move),Time.deltaTime*6);
+        }
     }
     public sealed class BaseNPC:MonoBehaviour
     {

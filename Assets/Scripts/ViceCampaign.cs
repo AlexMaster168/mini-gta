@@ -25,7 +25,7 @@ namespace SunsetState
             new[]{"Заказ на острове","Один у марины","Посылка без имени","Ночной отель","Рынок наличных","Портовая наводка","Встреча без свидетелей","Последняя доставка","Уход по бульвару","Одиночка у океана"},
             new[]{"Клиент с острова","Материалы марины","Показания в отеле","Защита работника","Документы порта","Свидетель с рынка","Островная экспертиза","Дело аэропорта","Последнее заседание","Право на побережье"},
             new[]{"Островная семья","Договор марины","Доля отелей","Контроль рынка","Груз на причале","Связи аэропорта","Чужая территория","Переговоры у океана","Раздел влияния","Хозяева неона"},
-            new[]{"Островная администрация","Бюджет побережья","Безопасная марина","Поддержка клиники","Инвестиции отелей","Транспорт аэропорта","Программа порта","Встреча жителей","Совет острова","Мандат Vice City"}
+            new[]{"Островная администрация","Бюджет побережья","Безопасная марина","Поддержка клиники","Инвестиции отелей","Транспорт аэропорта","Программа порта","Встреча жителей","Совет острова","Мандат Коралл-Бэй"}
         };
         public static readonly string[][] Actions={
             new[]{"Получи посылку у островного контакта","Доставь посылку адресату"},new[]{"Проверь островной вызов","Сверь сведения со вторым постом"},
@@ -40,18 +40,41 @@ namespace SunsetState
         };
     }
 
+    // «Коралловый след»: the island chapter of the state story. Salen's money is laundered through an
+    // island bank, a marina and a hotel; every role follows the trail with its own island progress.
+    public static class IslandArc
+    {
+        static Vector3 V(int x,int z)=>ViceCityIsland.Center+new Vector3(x*160,0,z*160);
+        static Vector3 Home(int role)=>ViceCityIsland.Homes[role];
+        static StoryChapter C(string title,string brief,Func<int,Beat[]> beats)=>new StoryChapter{Title=title,Brief=brief,Beats=beats};
+        public static readonly StoryChapter[] Chapters={
+            C("Прилёт","Деньги «Оро» уходят на остров. Местная связная Марисоль знает, куда.",r=>new[]{Beat.Go(V(0,-2),"Встреться с Марисоль","Марисоль ждёт у фонтана на площади."),Beat.Go(Home(r),"Отметься в островном отделении")}),
+            C("Курьер у отеля","Каждый вечер у отеля появляется курьер с одинаковой сумкой.",r=>new[]{Beat.Watch(V(4,3),25,"Понаблюдай за отелем"),Beat.Tail(V(4,3),ViceCityIsland.Bank,"Проследи за курьером","Не подъезжай близко.","Машина курьера")}),
+            C("Островной банк","Курьер заносит сумки в банк. Кто его встречает?",r=>new[]{Beat.Watch(ViceCityIsland.Bank,30,"Посмотри, кто встречает курьера"),Beat.Go(Home(r),"Расскажи всё в отделении")}),
+            C("Марина","Курьер понял, что за ним следят, и рванул к марине.",r=>new[]{Beat.Chase(V(4,0),"Догони курьера","Он уходит к причалам!","Машина курьера")}),
+            C("Машина управляющего","Управляющий банком возит документы в багажнике.",r=>new[]{Beat.Steal(V(3,-3),"Забери машину управляющего","Он ушёл обедать.","Машина управляющего",VehicleKind.Supercar),Beat.Rush(Home(r),160,"Доставь машину в отделение")}),
+            C("Свидетель","Кассир банка готова говорить, но к ней уже едут.",r=>new[]{Beat.Rush(V(-4,3),120,"Успей к кассиру"),Beat.Fight(V(-4,3),4,"Защити свидетеля"),Beat.Go(Home(r),"Отвези её в отделение")}),
+            C("Ночной рынок","На рынке продают поддельные паспорта для людей Салена.",r=>new[]{Beat.Go(V(-4,1),"Осмотри ночной рынок"),Beat.Escape(V(-2,-4),2,"Уйди от охраны рынка")}),
+            C("Рейс в никуда","Управляющий собирается улететь.",r=>new[]{Beat.Tail(V(-2,0),V(0,4),"Проследи за управляющим до аэропорта","Не спугни его.","Машина управляющего"),Beat.Go(V(0,4),"Осмотри стоянку аэропорта")}),
+            C("Сейф в отеле","Документы перевода лежат в сейфе отеля.",r=>new[]{Beat.Watch(V(-2,3),25,"Дождись смены охраны отеля"),Beat.Go(V(-2,3),"Забери документы")}),
+            C("Коралловый след","Управляющий бежит с последними деньгами Салена.",r=>new[]{Beat.Chase(ViceCityIsland.Bank,"Догони управляющего","Чёрное купе!","Купе управляющего",VehicleKind.Sport),Beat.Go(Home(r),"Вернись в отделение")})
+        };
+    }
     public sealed partial class GameRoot
     {
         public int[] ViceStoryProgress=new int[18],ViceJobsCompleted=new int[18];
-        string CurrentContact=>OnVice?"Диспетчер Vice City · "+Roles[RoleIndex].Name:StoryBook.Stories[RoleIndex].Contact;
+        string CurrentContact=>ActiveMission!=null&&ActiveMission.Contact!=null?ActiveMission.Contact:OnVice?"Диспетчер Коралл-Бэй · "+Roles[RoleIndex].Name:StoryBook.Stories[RoleIndex].Contact;
         int activeViceStoryRole=-1;
         Mission MakeViceStoryMission(int role,int chapter,int choice)
         {
-            var mission=MakeViceMission(role,chapter);
-            mission.Title="Vice City · глава "+(chapter+1)+" · "+ViceContracts.Titles[role][chapter];
-            mission.Description="Отдельная островная история: "+Roles[role].Name+". "+mission.Description+" Прогресс материковой истории не изменяется.";
-            mission.Reward+=chapter*100;
-            if(role==13&&chapter==ViceContracts.Chapters-1){mission.Release=choice==0;mission.Escape=choice!=0;if(mission.Escape){mission.Points[2]=ViceCityIsland.Homes[9];mission.Steps[2]="Доберись до островного укрытия Grove";}}
+            chapter=Mathf.Clamp(chapter,0,ViceContracts.Chapters-1);var arc=IslandArc.Chapters[chapter];
+            bool prisonFinale=role==13&&chapter==ViceContracts.Chapters-1;
+            var mission=prisonFinale?MakeViceMission(role,chapter):StoryMission("","",0,arc.Beats(role));
+            mission.Title="Коралл-Бэй · глава "+(chapter+1)+" · "+arc.Title;
+            mission.Description="Отдельная островная история «Коралловый след»: "+arc.Brief+" Прогресс материковой истории не изменяется.";
+            mission.Reward=1600+chapter*260+Roles[role].Pay;
+            mission.Vice=true;
+            if(prisonFinale){mission.Release=choice==0;mission.Escape=choice!=0;if(mission.Escape){mission.Points[2]=ViceCityIsland.Homes[9];mission.Steps[2]="Доберись до островного укрытия Сикамор";}}
             return mission;
         }
         void BeginViceStory(int choice)
@@ -62,12 +85,12 @@ namespace SunsetState
         void CompleteViceChapter(int role)
         {
             ViceStoryProgress[role]=Mathf.Min(ViceContracts.Chapters,ViceStoryProgress[role]+1);
-            Notify("VICE CITY · глава завершена · "+ViceStoryProgress[role]+" / "+ViceContracts.Chapters+". J — продолжить островную историю.");
+            Notify("КОРАЛЛ-БЭЙ · глава завершена · "+ViceStoryProgress[role]+" / "+ViceContracts.Chapters+". J — продолжить островную историю.");
         }
         bool DrawViceStoryJobs(float left,float h)
         {
             int chapter=ViceStoryProgress[RoleIndex];
-            Label(left,85,780,45,"VICE CITY / "+Roles[RoleIndex].Name.ToUpper(),heading);
+            Label(left,85,780,45,"КОРАЛЛ-БЭЙ / "+Roles[RoleIndex].Name.ToUpper(),heading);
             if(Button(new Rect(left+785,88,295,38),"ОСТРОВНЫЕ ПОДРАБОТКИ"))storyTab=false;
             Label(left,165,1050,70,"История побережья",title);
             Label(left,255,1050,90,"Островные главы: "+chapter+" / "+ViceContracts.Chapters+" · подработок выполнено: "+ViceJobsCompleted[RoleIndex]+"\nМатериковая история: "+StoryProgress[RoleIndex]+" / "+StoryBook.ChapterCount+" — отдельный прогресс",body);

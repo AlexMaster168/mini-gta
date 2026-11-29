@@ -13,7 +13,7 @@ namespace SunsetState
     }
     public sealed class Mission
     {
-        public string Title,Description; public Vector3[] Points; public string[] Steps; public int Reward; public bool Vehicle,Escape,Release,Combat,Fleeing,Vice; public float TimeLimit;
+        public string Title,Description; public Vector3[] Points; public string[] Steps; public int Reward; public bool Vehicle,Escape,Release,Combat,Fleeing,Vice,Hostage; public float TimeLimit;public Beat[] Beats;public int ServiceStep=-1;public string Contact;public System.Action Done;
         public Mission(string title,string description,int reward,bool vehicle,Vector3[] points,params string[] steps){Title=title;Description=description;Reward=reward;Vehicle=vehicle;Points=points;Steps=steps;}
     }
     public sealed partial class GameRoot:MonoBehaviour
@@ -59,7 +59,7 @@ namespace SunsetState
         void StartGame(bool load)
         {
             if(load&&!Load()){StartGame(false);Notify(loadNotice);return;}if(!load){CancelMission();RoleIndex=0;CasualClothes=false;Money=2500;Completed=0;Wanted=0;Escaped=false;ViceStoryProgress=new int[18];ViceJobsCompleted=new int[18];StoryProgress=new int[Roles.Length];StoryChoices=new int[Roles.Length];CareerXP=new int[Roles.Length];LoadOutfits(null,null,null);CourtOutcomes=new int[10];visaUntil=0;BankBalance=0;StateLaws=0;PersonalLicenses=0;OwnedGunMask=0;ShootingXP=0;Purchases=new int[6];Contraband=0;SelectedBoard=PersonalBoard.Skateboard;Hour=14;Player.Health=100;Player.Teleport(new Vector3(0,2,0));EquipForRole();}
-            Playing=true;Panel="";Time.timeScale=1;SetCursor(true);Player.SetColor(Roles[RoleIndex].Color);
+            Playing=true;Panel="";Time.timeScale=1;SetCursor(true);Player.SetColor(Roles[RoleIndex].Color);LoadActivities(load);
             if(!load && !SmokeMode){Panel="roles";Time.timeScale=0;SetCursor(false);}
             if(load&&loadRecovered){Notify("Прогресс восстановлен из резервной копии сохранения.");return;}
             Notify("Добро пожаловать! Tab — профессии · J — работа · G — служебный · H — личный · U — доска · M — карта");
@@ -85,9 +85,10 @@ namespace SunsetState
             float daylight=Mathf.Clamp01(Mathf.Sin((Hour-6)/12*Mathf.PI));Sun.intensity=.12f+daylight;
             Sun.transform.rotation=Quaternion.Euler(Hour*15-90,-35,0);
             RenderSettings.ambientLight=Color.Lerp(new Color(.18f,.23f,.33f),new Color(.58f,.65f,.68f),daylight);
+            Shader.SetGlobalFloat("_SunsetNight",Mathf.Clamp01(1-daylight*2.2f));
             autosave+=Time.deltaTime;if(autosave>30){Save();autosave=0;}
             if(Wanted>0){wantedTimer+=Time.deltaTime;if(wantedTimer>((StateLaws&4)!=0?18:25)){Wanted--;wantedTimer=0;}}
-            UpdatePursuit();UpdateWantedResponse();UpdateMission();UpdateDuty();UpdateRoadAdvice();UpdateHostage();UpdateGovernor();UpdateCompanion();UpdateTravel();UpdatePhone();UpdateWater();UpdateTrafficRules();
+            UpdatePursuit();UpdateWantedResponse();UpdateMission();UpdateDuty();UpdateRoadAdvice();UpdateHostage();UpdateGovernor();UpdateCompanion();UpdateTravel();UpdatePhone();UpdateWater();UpdateTrafficRules();UpdateActivities();
             if(Player.Health<=0 || Player.Position.y < -18){Player.Teleport(RoleHome(4));Player.Health=100;Money=Mathf.Max(0,Money-((StateLaws&1)!=0?0:300));Wanted=0;Notify("Ты в больнице. Медицинская помощь: $300");Save();}
             if(!WorldLimits.Contains(Player.Position)){Player.Teleport(new Vector3(0,2,0));Notify("Ты вернулся в город.");}
         }
@@ -99,9 +100,7 @@ namespace SunsetState
             var unit=pursuer.GetComponent<HostileAgent>();if(unit && unit.Neutralized){pursuer.AIControls=null;pursuer=null;return;}
             if(unit && unit.Stunned){pursuer.AIControls=Vector2.zero;return;}
             Vector3 delta=Player.Position-pursuer.transform.position;delta.y=0;
-            Vector3 local=pursuer.transform.InverseTransformDirection(delta);float angle=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
-            float throttle=delta.magnitude>9?(pursuer.Speed<60?.8f:0):pursuer.Speed>3?-1:0;
-            pursuer.AIControls=new Vector2(Mathf.Clamp(angle/35,-1,1),throttle);
+            pursuer.AIControls=pursuer.ChaseControls(Player.Position,60);
             if(delta.magnitude<7){arrest+=Time.deltaTime;if(arrest>6){Money=Mathf.Max(0,Money-500);CancelMission();RoleIndex=13;Escaped=false;Wanted=0;EquipForRole();Player.Teleport(RoleHome(13));Player.SetColor(Roles[13].Color);Notify("Задержание. Ты в тюрьме. J — тюремные задания или побег.");arrest=0;}}
             else arrest=Mathf.Max(0,arrest-Time.deltaTime);
         }
@@ -126,8 +125,9 @@ namespace SunsetState
         {
             TryFireWeapon();
         }
-        Vector3 Point(int x,int z)=>OnVice?ViceCityIsland.Center+new Vector3(x*120,0,z*120):new Vector3(x*200,1,z*200);
-        Vector3[] Jitter(Vector3[] points){for(int i=0;i<points.Length-1;i++)points[i]+=new Vector3(UnityEngine.Random.Range(-45,45),0,UnityEngine.Random.Range(-45,45));return points;}
+        Vector3 Point(int x,int z)=>OnVice?ViceCityIsland.Center+new Vector3(x*160,0,z*160):new Vector3(x*200,1,z*200);
+        // Shift mission stops along one street from the junction so markers stay on asphalt, never inside a block.
+        Vector3[] Jitter(Vector3[] points){for(int i=0;i<points.Length-1;i++){float d=UnityEngine.Random.Range(-45f,45f);points[i]+=UnityEngine.Random.value<.5f?new Vector3(d,0,0):new Vector3(0,0,d);}return points;}
         public Mission MakeMission(int variant)
         {
             int v=Mathf.Abs(variant)%JobsPerRole;Vector3 home=RoleHome(RoleIndex);
@@ -138,7 +138,7 @@ namespace SunsetState
             if(v>=6)return MakeExtraJob(v,home);
             if(RoleIndex==13){if(v<3)return PrisonMission(v);return new Mission(new[]{"Уборка двора","Ремонт складов","Тюремная кухня"}[v-3],"Выполни работу в пределах тюрьмы и сдай отметки администрации.",300+v*50,false,new[]{new Vector3(1040,1,-460),new Vector3(1120,1,-420),new Vector3(1010,1,-410)},"Получи рабочее поручение","Выполни работу","Передай отметки администрации");}
             if(v==2 && RoleIndex<12 && RoleIndex!=8 && RoleIndex!=9 && RoleIndex!=11)
-                return new Mission(new[]{"Междугородняя доставка","Патруль трёх городов","Межштатное расследование","Снабжение гарнизонов","Помощь трём городам","Спасательная инспекция","Междугороднее такси","Груз через весь штат","","","Муниципальная делегация"}[RoleIndex],"Посети Сан-Фиерро и Лас-Вентурас, затем вернись в Лос-Сантос. Для маршрута нужен транспорт.",Roles[RoleIndex].Pay*3,true,new[]{StateBuilder.SanFierro,StateBuilder.LasVenturas,home},"Прибудь в центр Сан-Фиерро","Прибудь в центр Лас-Вентураса","Вернись на базу в Лос-Сантосе");
+                return new Mission(new[]{"Междугородняя доставка","Патруль трёх городов","Межштатное расследование","Снабжение гарнизонов","Помощь трём городам","Спасательная инспекция","Междугороднее такси","Груз через весь штат","","","Муниципальная делегация"}[RoleIndex],"Посети Сан-Карло и Мираж-Сити, затем вернись в Сан-Оро. Для маршрута нужен транспорт.",Roles[RoleIndex].Pay*3,true,new[]{StateBuilder.SanFierro,StateBuilder.LasVenturas,home},"Прибудь в центр Сан-Карло","Прибудь в центр Мираж-Сити","Вернись на базу в Сан-Оро");
             if(v>=3)return MakeAdvancedMission(v,home);
             switch(RoleIndex)
             {
@@ -175,11 +175,11 @@ namespace SunsetState
         void ActivateMission(Mission mission)
         {
             foreach(var point in mission.Points)if(ViceCityIsland.Contains(point)!=OnVice){Notify("Это задание другого региона. Используй задания текущей карты.");return;}
-            activeViceStoryRole=-1;mission.Vice=OnVice;
-            ClearHostage();courtResolved=false;roadRepairTarget=null;ActiveMission=mission;Step=0;hold=0;missionTime=ActiveMission.TimeLimit;Panel="";Time.timeScale=1;SetCursor(true);
+            activeViceStoryRole=-1;mission.Vice=OnVice;if(race!=null)AbortRace("Гонка прервана: принято задание.");
+            ClearHostage();ResetStoryBeats();courtResolved=false;roadRepairTarget=null;ActiveMission=mission;Step=0;hold=0;missionTime=ActiveMission.TimeLimit;Panel="";Time.timeScale=1;SetCursor(true);
             if(!marker){marker=GameObject.CreatePrimitive(PrimitiveType.Cylinder);marker.GetComponent<Collider>().enabled=false;Destroy(marker.GetComponent<Collider>());marker.GetComponent<Renderer>().sharedMaterial=WorldBuilder.Mat(new Color(.82f,1,.3f));}
             gpsDestination=null;PhoneMessage(CurrentContact,ActiveMission.Title+"\n"+ActiveMission.Steps[0]);marker.SetActive(true);MoveMarker();Notify("Задание принято: "+ActiveMission.Title);
-            ActiveMission.Combat=ActiveMission.Combat||(activeCampaignRole>=0&&Armed);
+            if(ActiveMission.Beats==null)ActiveMission.Combat=ActiveMission.Combat||(activeCampaignRole>=0&&Armed);
             SpawnMissionEnemies();PrepareMafiaHostage();
             if(ActiveMission.Fleeing)
             {
@@ -218,23 +218,25 @@ namespace SunsetState
             if(ServiceStageBlocked){hold=0;return;}
             if(HostageStageBlocked){hold=0;return;}
             if(LawyerStageBlocked(close,stopped)){hold=0;return;}
+            if(StoryBeatBlocked()){hold=0;return;}
+            if(ActiveMission==null)return;
             if(close && stopped && (!ActiveMission.Vehicle || Player.Vehicle))hold+=Time.deltaTime;else hold=0;
             if(hold<3)return;
             Step++;hold=0;
             OnPrisonMissionStep();
-            if((RoleIndex==9 && Step==1)||(RoleIndex==14 && Step==2)){Wanted=3;wantedTimer=0;Notify("Полиция вышла на след. Уходи от преследования!");}
+            if(ActiveMission.Beats==null&&((RoleIndex==9 && Step==1)||(RoleIndex==14 && Step==2))){Wanted=3;wantedTimer=0;Notify("Полиция вышла на след. Уходи от преследования!");}
             if(Step>=ActiveMission.Points.Length)
             {
-                bool release=ActiveMission.Release;int campaign=activeCampaignRole,viceCampaign=activeViceStoryRole;
+                bool release=ActiveMission.Release;int campaign=activeCampaignRole,viceCampaign=activeViceStoryRole;var done=ActiveMission.Done;
                 if(ActiveMission.Vice)ViceJobsCompleted[RoleIndex]++;
-                int payout=MissionPay(ActiveMission.Reward);Money+=payout;Completed++;AwardXP(campaign>=0||viceCampaign>=0?220:100);Notify("Задание выполнено! +$"+payout);ClearMissionEnemies();ClearServiceObjective();ClearPursuitTarget();ActiveMission=null;activeCampaignRole=-1;activeViceStoryRole=-1;marker.SetActive(false);missionVariant++;
+                int payout=MissionPay(ActiveMission.Reward);Money+=payout;Completed++;AwardXP(campaign>=0||viceCampaign>=0?220:100);Notify("Задание выполнено! +$"+payout);ClearMissionEnemies();ClearServiceObjective();ClearPursuitTarget();ResetStoryBeats();ActiveMission=null;activeCampaignRole=-1;activeViceStoryRole=-1;marker.SetActive(false);missionVariant++;
                 if(release){RoleIndex=0;Escaped=false;Wanted=0;Player.Teleport(RoleHome(0));Player.SetColor(Roles[0].Color);Notify("Поручение выполнено. Ты освобождён!");}
-                if(campaign>=0)CompleteStoryChapter(campaign);if(viceCampaign>=0)CompleteViceChapter(viceCampaign);Save();
+                if(campaign>=0)CompleteStoryChapter(campaign);if(viceCampaign>=0)CompleteViceChapter(viceCampaign);done?.Invoke();Save();
             }
             else{MoveMarker();Notify(ActiveMission.Steps[Step]);}
         }
         float missionTime;
-        void CancelMission(){ClearHostage();roadRepairTarget=null;ActiveMission=null;activeCampaignRole=-1;activeViceStoryRole=-1;hold=0;ClearMissionEnemies();ClearServiceObjective();ClearPursuitTarget();if(marker)marker.SetActive(false);}
+        void CancelMission(){ClearHostage();ResetStoryBeats();roadRepairTarget=null;ActiveMission=null;activeCampaignRole=-1;activeViceStoryRole=-1;hold=0;ClearMissionEnemies();ClearServiceObjective();ClearPursuitTarget();if(marker)marker.SetActive(false);}
         void SelectRole(int index)
         {
             StopTraining(false);ClearGovernorRescue();ClearCustody();CancelMission();RoleIndex=index;CasualClothes=false;Escaped=false;Wanted=index==9||index==14?1:0;Player.Teleport(RoleHome(index)+Vector3.right*4);Player.SetColor(Roles[index].Color);
@@ -264,7 +266,7 @@ namespace SunsetState
                 else c=Color.Lerp(grassA,grassB,Mathf.PerlinNoise(wx*.0025f,wz*.0025f));
                 if(Mathf.Abs(wx-ViceCityIsland.Center.x)<1150&&Mathf.Abs(wz-ViceCityIsland.Center.z)<1300)c=mid;
                 if(Mathf.Abs(wx-ViceCityIsland.Center.x)<800&&Mathf.Abs(wz-ViceCityIsland.Center.z)<900){c=shore;if((Mathf.Abs((wx-ViceCityIsland.Center.x)/160-Mathf.Round((wx-ViceCityIsland.Center.x)/160))<.09f||Mathf.Abs((wz-ViceCityIsland.Center.z)/160-Mathf.Round((wz-ViceCityIsland.Center.z)/160))<.09f)&&Mathf.Abs(wx-ViceCityIsland.Center.x)<720&&Mathf.Abs(wz-ViceCityIsland.Center.z)<720)c=road;}
-                // Los Santos blocks, downtown core and parks
+                // San Oro blocks, downtown core and parks
                 if(Mathf.Abs(wx)<810&&Mathf.Abs(wz)<810&&!southDesert)
                 {
                     int cx=Mathf.RoundToInt((wx-100)/200),cz=Mathf.RoundToInt((wz-100)/200);
@@ -284,7 +286,7 @@ namespace SunsetState
                 if(Mathf.Abs(pt.x-1080)<130&&Mathf.Abs(pt.y+430)<130)c=new Color(.5f,.42f,.36f);
                 // grove district tint
                 if(Vector2.Distance(pt,new Vector2(-570,-600))<150)c=new Color(.36f,.46f,.28f);
-                // Runway strip south of Los Santos
+                // Runway strip south of San Oro
                 if(Mathf.Abs(wx)<120&&Mathf.Abs(wz+1080)<16)c=runwayCol;
                 if(Mathf.Abs(wx)<10&&wz<-880&&wz>-1020)c=road;
                 // Roads
@@ -299,7 +301,7 @@ namespace SunsetState
                 // The original red bridge on the LS—SF route
                 Vector3 bridge=Vector3.Lerp(StateBuilder.Routes[0][1],StateBuilder.Routes[0][2],.56f);
                 if(SegmentDistance(pt,new Vector2(bridge.x,bridge.z),new Vector2(bridge.x+40,bridge.z+55))<9)c=new Color(.8f,.2f,.12f);
-                // Vice City has its own map; keep all mainland northern districts visible here.
+                // Коралл-Бэй has its own map; keep all mainland northern districts visible here.
                 if(ViceCityIsland.Contains(new Vector3(wx,0,wz)))c=mid;
                 map.SetPixel(x,y,c);
             }map.Apply();
@@ -338,7 +340,7 @@ namespace SunsetState
             if(HasSave && Button(new Rect(80,490,345,52),"ПРОДОЛЖИТЬ ИСТОРИЮ"))StartGame(true);
             if(Button(new Rect(80,555,345,42),"НАСТРОЙКИ"))Panel="settings";
             DrawDifficultyChoices(650,180,550);
-            Label(80,h-110,1100,25,"18 РОЛЕЙ И ИСТОРИЙ     /     3 ГОРОДА + VICE CITY     /     ЛИЧНЫЙ И СЛУЖЕБНЫЙ ТРАНСПОРТ     /     ОФЛАЙН",small);
+            Label(80,h-110,1100,25,"18 РОЛЕЙ И ИСТОРИЙ     /     3 ГОРОДА + КОРАЛЛ-БЭЙ     /     ЛИЧНЫЙ И СЛУЖЕБНЫЙ ТРАНСПОРТ     /     ОФЛАЙН",small);
             Label(80,h-75,1000,45,"Авторский 3D-прототип. Не связан с Rockstar Games или Arizona RP.\nWASD · мышь · E — машина · Tab — профессии · J — задания · M — карта · G — служебный · H — личный · U — доска",small);
         }
         void DrawHud(float w,float h)
@@ -354,7 +356,7 @@ namespace SunsetState
             if(Player.Vehicle)Label(w-330,h-215,310,30,"ТРАНСПОРТ: "+Mathf.CeilToInt(Player.Vehicle.Durability)+" / "+Player.Vehicle.MaxDurability+" HP",small);
             DrawDutyBanner(w,h);
             DrawRaidBanner(w,h);
-            Label(420,62,500,28,"P — телефон / GPS"+(OnVice?" · VICE CITY · виза "+Mathf.CeilToInt(VisaRemaining/60)+" мин":"")+((RoleIndex==1||RoleIndex==2)?" · F6 — вызовы":""),small);
+            Label(420,62,500,28,"P — телефон / GPS"+(OnVice?" · КОРАЛЛ-БЭЙ · виза "+Mathf.CeilToInt(VisaRemaining/60)+" мин":"")+((RoleIndex==1||RoleIndex==2)?" · F6 — вызовы":""),small);
             RectBox(new Rect(255,h-82,200,7),new Color(.3f,.1f,.1f));RectBox(new Rect(255,h-82,200*Mathf.Clamp01(Player.Health/100),7),Roles[0].Color);
             Label(255,h-112,250,28,"ЗДОРОВЬЕ  "+Mathf.CeilToInt(Player.Health)+" · Q — аптечка",small);
             Label(255,h-65,790,50,Player.BoardRiding?"ДОСКА: WASD — разгон / поворот · Пробел — тормоз · U — убрать\nH — личный гараж · G — служебный гараж":Player.Vehicle && Player.Vehicle.Kind==VehicleKind.Tank?"ТАНК: Z/X — башня · PageUp/Down — ствол · ПКМ — прицел · ЛКМ — огонь\nWASD — езда · E — выход · H — личный гараж · G — служебный":Player.Vehicle&&Player.Vehicle.Flying?"ВЕРТОЛЁТ: W/S — вперёд/назад · A/D — поворот · Пробел — вверх · Ctrl — вниз\nE — выход после посадки · G — служебный · H — личный · U — доска · O — маячки · Esc — пауза":Player.Vehicle?"W — газ · S — тормоз / задний ход · A/D — руль · Пробел — ручник\nЛКМ — стрельба (1–4) · R — перезарядка · T/Y — радио · E — выход":"WASD — движение · Shift — бег · E — действие · F — инструмент / наручники\nTab — роли · J — задания · M — карта · G — служебный · H — личный · U — доска · K — карьера"+(IsLaw?"  ·  N — мегафон · C — допрос":"")+(RoleIndex==11?"  ·  L — продажа лицензий":"")+(RoleIndex==9||RoleIndex==14?"  ·  следи за конвоями полиции":""),small);
@@ -369,8 +371,10 @@ namespace SunsetState
             if(ActiveMission!=null && Vector3.Distance(Player.Position,ActiveMission.Points[Step])<12)prompt=ActiveMission.Vehicle && !Player.Vehicle?"Для задания нужен автомобиль":Player.Vehicle && Player.Vehicle.Speed>=6?"Остановись у маркера":"Выполнение: "+Mathf.FloorToInt(hold/3*100)+"%";
             if(ActiveMission!=null && Vector3.Distance(Player.Position,ActiveMission.Points[Step])<25 && ServiceStageBlocked)prompt=RoleIndex==4?"Выйди из машины · 8 / 0 — помощь · 9 — носилки · F — применить":RoleIndex==5?"8 — огнетушитель · 9 — топор · F — применить":"8 — ремкомплект · F — ремонт рядом с машиной";
             if(ActiveMission!=null && Step==0 && MissionThreatsRemain && Vector3.Distance(Player.Position,ActiveMission.Points[0])<50)prompt=IsLaw?"Нейтрализуй угрозу · 1–7 — оружие · 8 — тайзер · F — наручники":"Вооружённые противники · 1–7 — оружие · R — перезарядка";
+            string beatPrompt=StoryBeatPrompt();if(beatPrompt!="")prompt=beatPrompt;
             if(prompt!=""){RectBox(new Rect(w/2-260,h-170,520,42),new Color(.04f,.08f,.06f,.92f));Label(w/2-245,h-160,490,30,prompt);}
             if(arrest>0 && Wanted>0)Label(w/2-180,90,420,30,"Задержание: уезжай от патруля! "+Mathf.CeilToInt(6-arrest),body);
+            DrawActivitiesHud(w,h);
         }
         Vector2 MapPoint(Rect rect,Vector3 point,bool full=true)
         {
@@ -406,6 +410,7 @@ namespace SunsetState
             mapCaptions.Clear();
             DrawRegionMapTexture(rect,full);
             DrawMapDetails(rect,full);
+            DrawActivitiesMap(rect,full);
             foreach(var p in WorldBuilder.Places){Vector2 at=MapPoint(rect,OnVice?ViceCityIsland.Homes[p.Role]:p.Position,full);if(rect.Contains(at))RectBox(new Rect(at.x-3,at.y-3,6,6),p.Color);}
             if(ActiveMission!=null){var at=MapPoint(rect,ActiveMission.Points[Step],full);at.x=Mathf.Clamp(at.x,rect.x+6,rect.xMax-6);at.y=Mathf.Clamp(at.y,rect.y+6,rect.yMax-6);RectBox(new Rect(at.x-6,at.y-6,12,12),Color.yellow);}
             if(Call!=null){var at=MapPoint(rect,Call.Point,full);at.x=Mathf.Clamp(at.x,rect.x+6,rect.xMax-6);at.y=Mathf.Clamp(at.y,rect.y+6,rect.yMax-6);RectBox(new Rect(at.x-6,at.y-6,12,12),new Color(.35f,.62f,1));}
@@ -462,7 +467,7 @@ namespace SunsetState
             else if(Panel=="jobs")
             {
                 if(DrawStoryJobs(left,h))return;
-                Label(left,85,950,45,(OnVice?"VICE CITY / РАБОТА / ":"МАТЕРИК / РАБОТА / ")+Roles[RoleIndex].Name.ToUpper(),heading);
+                Label(left,85,950,45,(OnVice?"КОРАЛЛ-БЭЙ / РАБОТА / ":"МАТЕРИК / РАБОТА / ")+Roles[RoleIndex].Name.ToUpper(),heading);
                 if(Button(new Rect(left+600,88,235,38),"СЮЖЕТ МОЕЙ РОЛИ"))storyTab=true;
                 Label(left,135,1000,45,"Жёлтый маркер — этап задания. У законников вызовы 10-кодов приходят по рации автоматически: N — мегафон · C — допрос. У лицензеров: L — продажа лицензий.",small);
                 jobsScroll=GUI.BeginScrollView(new Rect(left,190,1080,h-255),jobsScroll,new Rect(0,0,1060,Mathf.CeilToInt(JobsPerRole/2f)*140));
@@ -479,6 +484,7 @@ namespace SunsetState
                 if(ActiveMission!=null && Button(new Rect(left,h-60,320,40),"ОТМЕНИТЬ ТЕКУЩЕЕ ЗАДАНИЕ")){CancelMission();Notify("Задание отменено");}
             }
             else if(Panel=="story-finish")DrawStoryFinish(left,h);
+            else if(Panel=="finale-finish")DrawFinaleFinish(left,h);
             else
             {
                 Label(left,100,800,55,"ПАУЗА",title);Label(left,195,900,35,"Выполнено заданий: "+Completed+"   /   Роль: "+Roles[RoleIndex].Name+"   /   Баланс: $"+Money);

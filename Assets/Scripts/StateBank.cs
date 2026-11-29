@@ -28,7 +28,7 @@ namespace SunsetState
         void StartBankHeist()
         {
             if(!InBank||!(RoleIndex==9||RoleIndex==14||RoleIndex==16))return;
-            vaultHold=0;vaultLooted=false;bankHeist=new Mission(OnVice?"Vice City · ограбление островного банка":"Ограбление государственного банка","Нейтрализуй охрану. У сейфа справа удерживай E 8 секунд, затем покинь банк и скройся в укрытии.",6000,false,new[]{interiorOrigin+new Vector3(7,1,5),insideBuilding.Door,RoleHome(RoleIndex)},"Хранилище: удерживай E 8 секунд","Покинь банк","Доставь добычу в укрытие");ActivateMission(bankHeist);Wanted=5;wantedTimer=0;
+            vaultHold=0;vaultLooted=false;bankHeist=new Mission(OnVice?"Коралл-Бэй · ограбление островного банка":"Ограбление государственного банка","Нейтрализуй охрану. У сейфа справа удерживай E 8 секунд, затем покинь банк и скройся в укрытии.",6000,false,new[]{interiorOrigin+new Vector3(7,1,5),insideBuilding.Door,RoleHome(RoleIndex)},"Хранилище: удерживай E 8 секунд","Покинь банк","Доставь добычу в укрытие");ActivateMission(bankHeist);Wanted=5;wantedTimer=0;
             for(int i=0;i<3;i++){var enemy=HostileAgent.Spawn(this,interiorOrigin+new Vector3(-4+i*4,0,-1),"Полиция · защита банка",false,1);enemy.MissionEnemy=true;}
             Notify("Сигнал тревоги! Полиция защищает банк. Сейф: E после нейтрализации охраны.");
         }

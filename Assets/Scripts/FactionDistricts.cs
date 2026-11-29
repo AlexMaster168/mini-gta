@@ -85,7 +85,7 @@ namespace SunsetState
                 {
                     Feature(parent,"Дворовая площадка",home+new Vector3(-18,.12f,45),new Vector3(24,.04f,16),new Color(.33f,.4f,.31f),false);
                     for(int i=0;i<4;i++)Feature(parent,"Ящик припасов",home+new Vector3(20+i*2, .7f,42),new Vector3(1.6f,1.4f,1.6f),new Color(.38f,.32f,.2f));
-                    InteriorSystem.Label(home+new Vector3(6,5,22),role==9?"GROVE · СВОЙ РАЙОН":"ОБЩАГ · НЕЗАВИСИМЫЕ",parent,.075f);
+                    InteriorSystem.Label(home+new Vector3(6,5,22),role==9?"СИКАМОР · СВОЙ РАЙОН":"ОБЩАГ · НЕЗАВИСИМЫЕ",parent,.075f);
                 }
                 else if(role==1 || role==2 || role==12)
                 {

@@ -16,6 +16,11 @@ namespace SunsetState
             bool high=Array.IndexOf(Environment.GetCommandLineArgs(),"-sunset-perf-high")>=0;
             if(high){RuntimeSettings.Data.Quality=2;RuntimeSettings.Apply();}
             SelectRole(0);Panel="";Time.timeScale=1;Wanted=0;
+            // Optional isolation switches: -sunset-perf-without shadows|pedestrians|blocks
+            string without=Argument("-sunset-perf-without")??"";
+            if(without.Contains("shadows"))QualitySettings.shadows=ShadowQuality.Disable;
+            if(without.Contains("pedestrians"))foreach(var person in FindObjectsByType<Pedestrian>(FindObjectsSortMode.None))person.gameObject.SetActive(false);
+            if(without.Contains("blocks"))foreach(var filter in FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))if(filter.name=="Merged street geometry")filter.gameObject.SetActive(false);
             Player.Teleport(new Vector3(0,2,0));
             var camera=Camera.main;camera.transform.position=new Vector3(8,6,-12);camera.transform.LookAt(new Vector3(0,1,25));
             // Hidden windows may stop presenting frames. Render explicitly and wait for the GPU

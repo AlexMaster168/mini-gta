@@ -13,6 +13,8 @@ namespace SunsetState
             if(!SmokeMode)yield break;
             yield return null;
             bool success=true;
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-sunset-street-check")>=0)
+            {SelectRole(0);StartGame(false);Panel="";yield return CheckStreetLife(value=>success &= value);yield return CheckStoryBeats(value=>success &= value);Debug.Log(success?"SUNSET_SMOKE_OK street":"SUNSET_SMOKE_FAILED");Application.Quit(success?0:1);yield break;}
             try{CheckProductionServices();}catch(Exception e){Debug.LogError("SUNSET_SMOKE_FAILED "+e);success=false;}
             yield return CheckStructureAndMissions(value=>success &= value);
             if(!success){Application.Quit(1);yield break;}
@@ -40,7 +42,9 @@ namespace SunsetState
             yield return CheckViceRegion(value=>success &= value);
             yield return CheckCarVariants(value=>success &= value);
             yield return CheckDriving(value=>success &= value);
-            Debug.Log(success?"SUNSET_SMOKE_OK: 18 roles, 180 jobs, 900 story chapters with branches, fleet permissions, prison escape, save, combat, services, helicopter, suspension, acceleration, braking, reverse, steering, handbrake":"SUNSET_SMOKE_FAILED");
+            yield return CheckStreetLife(value=>success &= value);
+            yield return CheckStoryBeats(value=>success &= value);
+            Debug.Log(success?"SUNSET_SMOKE_OK: 18 roles, 180 jobs, 180 hand-written story chapters with branches, fleet permissions, prison escape, save, combat, services, helicopter, suspension, acceleration, braking, reverse, steering, handbrake":"SUNSET_SMOKE_FAILED");
             Application.Quit(success?0:1);
         }
         static void Require(bool condition,string message){if(!condition)throw new Exception(message);}
@@ -109,9 +113,9 @@ namespace SunsetState
             Require(Roles.Length==18 && WorldBuilder.Places.Count==18 && StoryBook.Stories.Length==18,"Every role needs headquarters and story");
             Require(Cars.Count>70,"World must contain traffic and faction fleets");
             Require(Cars.Count<300,"World startup must not instantiate the entire expanded garage catalog");
-            Require(StateBuilder.City(StateBuilder.SanFierro)=="САН-ФИЕРРО" && StateBuilder.City(StateBuilder.LasVenturas)=="ЛАС-ВЕНТУРАС","City locations");
+            Require(StateBuilder.City(StateBuilder.SanFierro)=="САН-КАРЛО" && StateBuilder.City(StateBuilder.LasVenturas)=="МИРАЖ-СИТИ","City locations");
             StartGame(false);
-            for(int role=0;role<Roles.Length;role++)
+            var unreachable=new System.Collections.Generic.List<string>();for(int role=0;role<Roles.Length;role++)
             {
                 RoleIndex=role;
                 for(int v=0;v<JobsPerRole;v++)
@@ -121,12 +125,24 @@ namespace SunsetState
                     Require(mission.Points.Length>=2,"Mission requires multiple stages");
                     foreach(var point in mission.Points)Require(WorldLimits.Contains(point),"Mission outside world");
                 }
+                Physics.SyncTransforms();
+                Require(StoryBook.Stories[role].HasChoice(StoryBook.MidChoice)&&StoryBook.Stories[role].HasChoice(StoryBook.ChapterCount-1),"Every story needs a mid and a final choice");
                 for(int v=0;v<StoryBook.ChapterCount;v++)for(int choice=0;choice<2;choice++)
                     {
                         var storyMission=MakeStoryMission(role,v,choice);Require(storyMission.Points.Length==storyMission.Steps.Length,"Story mission stages");
                         Require(!string.IsNullOrEmpty(storyMission.Description),"Story needs narrative");
+                        if(storyMission.Beats!=null)foreach(var beat in storyMission.Beats)
+                        {
+                            Require(WorldLimits.Contains(beat.Point)&&!ViceCityIsland.Contains(beat.Point),"Story stage outside mainland: "+role+"/"+v);
+                            if(!(SpawnSafety.TryPlayerPosition(beat.Point,out var reach)&&Vector3.Distance(reach,beat.Point)<10))unreachable.Add(StoryBook.Stories[role].Title(v)+" / "+beat.Step+" at "+beat.Point);
+                        }
                     }
             }
+            void Reach(string label,Beat[] beats){foreach(var beat in beats){Require(WorldLimits.Contains(beat.Point),"Stage outside world: "+label);if(!(SpawnSafety.TryPlayerPosition(beat.Point,out var reach)&&Vector3.Distance(reach,beat.Point)<10))unreachable.Add(label+" / "+beat.Step+" at "+beat.Point);if(beat.Kind==BeatKind.Tail&&!(SpawnSafety.TryPlayerPosition(beat.To,out reach)&&Vector3.Distance(reach,beat.To)<10))unreachable.Add(label+" / tail end at "+beat.To);}}
+            Require(StreetEncounters.All.Length>=12,"Street encounters must exist");
+            foreach(var encounter in StreetEncounters.All){Require(!string.IsNullOrEmpty(encounter.Hook)&&!string.IsNullOrEmpty(encounter.Thanks),"Encounter needs text");Reach("Встреча «"+encounter.Title+"»",encounter.Beats(encounter.Anchor));if(!(SpawnSafety.TryPlayerPosition(encounter.Anchor,out var spot)&&Vector3.Distance(spot,encounter.Anchor)<10))unreachable.Add("Встреча «"+encounter.Title+"» anchor "+encounter.Anchor);}
+            for(int chapter=0;chapter<FinalAct.Chapters;chapter++)for(int choice=0;choice<2;choice++){foreach(var beat in FinalAct.Beats(chapter,choice))Require(!ViceCityIsland.Contains(beat.Point),"Finale stays on the mainland");Reach("Финал "+FinalAct.Titles[chapter],FinalAct.Beats(chapter,choice));}
+            Require(unreachable.Count==0,"Story stages must be reachable ground: "+string.Join(" | ",unreachable));
             RoleIndex=1;var patrol=WorldBuilder.SpawnCar(this,new Vector3(0,2,0),"Permission check",Color.blue,false,0);patrol.Faction=2;
             Player.Enter(patrol);Require(!Player.Vehicle,"Wrong faction must be denied access");
             RoleIndex=2;Player.Enter(patrol);Require(Player.Vehicle==patrol,"Correct faction must have access");Player.Teleport(new Vector3(0,2,0));

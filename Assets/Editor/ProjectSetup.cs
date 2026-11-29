@@ -15,7 +15,7 @@ namespace SunsetState.Editor
             EditorSceneManager.SaveScene(scene,"Assets/Scenes/SanOro.unity");
             EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene("Assets/Scenes/SanOro.unity",true)};
             PlayerSettings.companyName="Sunset State";PlayerSettings.productName="Sunset State";
-            PlayerSettings.bundleVersion="0.3.5";
+            PlayerSettings.bundleVersion="0.5.0";
             PlayerSettings.defaultScreenWidth=1280;PlayerSettings.defaultScreenHeight=720;
             PlayerSettings.fullScreenMode=FullScreenMode.FullScreenWindow;
             PlayerSettings.runInBackground=false;PlayerSettings.colorSpace=ColorSpace.Gamma;
@@ -24,6 +24,7 @@ namespace SunsetState.Editor
             Directory.CreateDirectory("Assets/Resources");
             EnsureMaterial("CityBase","Sunset/City");EnsureMaterial("ShotBase","Sprites/Default");
             EnsureMaterial("Sky","Skybox/Procedural");EnsureMaterial("WorldTextBase","Sunset/WorldText");
+            EnsureMaterial("FacadeBase","Sunset/Facade");EnsureMaterial("WaterBase","Sunset/Water");
             VehicleModelBaker.BakeAll();
             AssetDatabase.SaveAssets();Debug.Log("SUNSET_SETUP_OK");
         }

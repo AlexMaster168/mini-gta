@@ -13,10 +13,15 @@ namespace SunsetState
         static void Build()
         {
             if(nodes.Count>0)return;Grid(ViceCityIsland.Center,4,160);Grid(Vector3.zero,4,200);Grid(StateBuilder.SanFierro,3,160);Grid(StateBuilder.LasVenturas,3,160);foreach(var center in StateBuilder.ExpansionCenters)Grid(center,1,160);
-            var routes=new List<Vector3[]>(StateBuilder.Routes);routes.AddRange(StateBuilder.ExpansionRoutes);
+            var routes=new List<Vector3[]>(StateBuilder.Routes);routes.AddRange(StateBuilder.ExpansionRoutes);routes.Add(CoralBridge.Route);
             foreach(var route in routes)
             {int first=Node(route[0]),last=Node(route[route.Length-1]);Link(first,Nearest(route[0],first));Link(last,Nearest(route[route.Length-1],last));for(int i=1;i<route.Length;i++)Link(Node(route[i-1]),Node(route[i]));}
         }
+        // Read-only access to the road graph for ambient traffic and fleeing drivers.
+        public static int NodeCount{get{Build();return nodes.Count;}}
+        public static Vector3 NodePosition(int node){Build();return nodes[node];}
+        public static List<int> Neighbors(int node){Build();return edges[node];}
+        public static int NearestNode(Vector3 p){Build();return Nearest(p);}
         public static List<Vector3> Route(Vector3 start,Vector3 goal)
         {
             if(ViceCityIsland.Contains(start)!=ViceCityIsland.Contains(goal))return new List<Vector3>();
@@ -95,7 +100,7 @@ namespace SunsetState
         }
         void DrawNavigationMap(float left,float h)
         {
-            Label(left,85,700,40,OnVice?"VICE CITY / КАРТА ОСТРОВА":"МАТЕРИК / КАРТА ШТАТА",heading);float size=Mathf.Min(h-230,670);Rect rect=new Rect(left+20,145,size,size);float info=rect.xMax+25,width=left+1080-info;
+            Label(left,85,700,40,OnVice?"КОРАЛЛ-БЭЙ / КАРТА ОСТРОВА":"МАТЕРИК / КАРТА ШТАТА",heading);float size=Mathf.Min(h-230,670);Rect rect=new Rect(left+20,145,size,size);float info=rect.xMax+25,width=left+1080-info;
             if(mapRowStyle==null)mapRowStyle=new GUIStyle(button){fontSize=14,wordWrap=false,clipping=TextClipping.Clip,padding=new RectOffset(14,10,8,8)};
             DrawMap(rect,true);
             if(Button(new Rect(info,145,(width-10)/2,42),OnVice?"ВЕСЬ ОСТРОВ":"ВЕСЬ МАТЕРИК"))mapFocused=false;
@@ -106,7 +111,7 @@ namespace SunsetState
             Rect list=new Rect(info,333,width,h-410);RectBox(list,new Color(.055f,.085f,.085f));
             mapPlacesScroll=GUI.BeginScrollView(list,mapPlacesScroll,new Rect(0,0,width-22,WorldBuilder.Places.Count*48));
             for(int i=0;i<WorldBuilder.Places.Count;i++)
-            {var place=WorldBuilder.Places[i];Rect row=new Rect(3,i*48+3,width-29,42);GUI.color=Color.white;GUI.backgroundColor=new Color(.26f,.34f,.33f);if(GUI.Button(row,OnVice?"Vice · "+Roles[i].Name:place.Name,mapRowStyle)){mapFocused=true;mapCenter=RoleHome(i)+Vector3.forward*20;mapSpan=i==3||i==13?330:180;}GUI.backgroundColor=Color.white;RectBox(new Rect(row.x+3,row.y+8,4,row.height-16),place.Color);}
+            {var place=WorldBuilder.Places[i];Rect row=new Rect(3,i*48+3,width-29,42);GUI.color=Color.white;GUI.backgroundColor=new Color(.26f,.34f,.33f);if(GUI.Button(row,OnVice?"Коралл · "+Roles[i].Name:place.Name,mapRowStyle)){mapFocused=true;mapCenter=RoleHome(i)+Vector3.forward*20;mapSpan=i==3||i==13?330:180;}GUI.backgroundColor=Color.white;RectBox(new Rect(row.x+3,row.y+8,4,row.height-16),place.Color);}
             GUI.EndScrollView();
             if(mapFocused && Event.current.type==EventType.ScrollWheel && rect.Contains(Event.current.mousePosition)){mapSpan=Mathf.Clamp(mapSpan*Mathf.Pow(1.15f,Event.current.delta.y),100,3000);Event.current.Use();}
             Label(left+20,h-62,1040,38,"Колесо над картой — масштаб · список справа прокручивается · здания показаны цветными контурами",small);

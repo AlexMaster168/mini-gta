@@ -364,11 +364,11 @@ namespace SunsetState
             raidGuards.Add(HostileAgent.Spawn(this,at+new Vector3(5,1,7),"Охранник конвоя",false));
             raidUntil=Time.unscaledTime+140;raidHold=0;
             Wanted=Mathf.Max(Wanted,2);wantedTimer=0;
-            Notify("Радио Grove: по трассе идёт конвой полиции с деньгами. Останови фургон, нейтрализуй охрану — $1400.");
+            Notify("Радио Сикамор: по трассе идёт конвой полиции с деньгами. Останови фургон, нейтрализуй охрану — $1400.");
         }
         void EndBanditRaid(bool done)
         {
-            if(done){Money+=1400;Completed++;AwardXP(90);Notify("Конвой остановлен: $1400 в руки Grove.");}
+            if(done){Money+=1400;Completed++;AwardXP(90);Notify("Конвой остановлен: $1400 в руки Сикамор.");}
             else Notify("Конвой уехал в департамент. Рейд сорван.");
             foreach(var guard in raidGuards)if(guard && !guard.Neutralized)Destroy(guard.gameObject);
             raidGuards.Clear();
@@ -410,14 +410,8 @@ namespace SunsetState
             if(Step>0){pursuitTarget.AIControls=new Vector2(0,pursuitTarget.Speed>2?-1:0);return;}
             Vector3 delta=pursuitTarget.transform.position-Player.Position;delta.y=0;
             if(delta.magnitude<8){pursuitTarget.AIControls=new Vector2(0,pursuitTarget.Speed>2?-1:0);return;}
-            Vector3 worldFlee=-delta.normalized;
-            float drift=0;
-            if(Mathf.Abs(pursuitTarget.transform.position.x)>760)drift=Mathf.Sign(-pursuitTarget.transform.position.x);
-            if(Mathf.Abs(pursuitTarget.transform.position.z)>760)drift=Mathf.Sign(pursuitTarget.transform.position.z<0?1:-1)*-1;
-            if(drift!=0)worldFlee=Vector3.ProjectOnPlane(worldFlee+new Vector3(drift*.8f,0,0).normalized,Vector3.up).normalized;
-            Vector3 local=pursuitTarget.transform.InverseTransformDirection(worldFlee);
-            float steer=Mathf.Clamp(Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg/30,-1,1);
-            pursuitTarget.AIControls=new Vector2(steer,.75f);
+            // The target escapes along streets, choosing junction exits away from the player.
+            pursuitTarget.AIControls=pursuitTarget.FleeControls(Player.Position,delta.magnitude<60?78:60);
         }
         void ClearPursuitTarget()
         {

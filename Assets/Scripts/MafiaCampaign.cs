@@ -13,7 +13,7 @@ namespace SunsetState
         Mission MakeMafiaMission(int chapter,int choice)
         {
             var home=WorldBuilder.Places[16].Position;
-            return new Mission(MafiaCampaign.Text(chapter).Split('|')[0],MafiaCampaign.Text(chapter).Split('|')[1],1900+chapter*30,false,new[]{new Vector3(-400+(chapter%5)*180,1,-200),home,home+Vector3.right*14},"Найди человека · 8 затем F — захватить","Доставь пленника в особняк","F — освободить / завершить переговоры");
+            return new Mission(MafiaCampaign.Text(chapter).Split('|')[0],MafiaCampaign.Text(chapter).Split('|')[1],1900+chapter*30,false,new[]{new Vector3(-400+(chapter%5)*180,1,-200),home,home+Vector3.right*14},"Найди человека · 8 затем F — захватить","Доставь пленника в особняк","F — освободить / завершить переговоры"){Hostage=true};
         }
         Vector3 Supported(Vector3 requested){return SpawnSafety.TryPlayerPosition(requested,out Vector3 safe)?safe:Player.Position+Vector3.right*2;}
         void SpawnHostage(Vector3 position,bool mafia)
@@ -22,7 +22,7 @@ namespace SunsetState
             CharacterModels.Create(hostage.transform,0,new Color(.65f,.6f,.5f));hostage.AddComponent<NeutralActor>();var collider=hostage.AddComponent<CapsuleCollider>();collider.center=Vector3.up*.9f;collider.height=1.8f;collider.radius=.3f;
             hostage.AddComponent<NpcGroundMotor>();
         }
-        void PrepareMafiaHostage(){if(RoleIndex==16&&!OnVice&&ActiveMission!=null)SpawnHostage(ActiveMission.Points[0]+Vector3.right*3,true);}
+        void PrepareMafiaHostage(){if(RoleIndex==16&&!OnVice&&ActiveMission!=null&&ActiveMission.Hostage)SpawnHostage(ActiveMission.Points[0]+Vector3.right*3,true);}
         void ClearHostage(){if(hostage)Destroy(hostage);hostage=null;hostageFollowing=false;hostageDelivered=false;hostageRescued=false;mafiaHostage=false;}
         bool HostageStageBlocked=>mafiaHostage&&RoleIndex==16&&ActiveMission!=null&&((Step==0&&!hostageFollowing)||(Step==1&&!hostageDelivered)||(Step==2&&hostageFollowing));
         void UpdateHostage()

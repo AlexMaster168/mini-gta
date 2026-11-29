@@ -12,7 +12,7 @@ namespace SunsetState
             float nearest=100;foreach(var officer in responseOfficers)if(officer && !officer.Neutralized && !officer.Stunned)nearest=Mathf.Min(nearest,Vector3.Distance(officer.transform.position,Player.Position));
             footArrest=nearest<3.5f && (!Player.Vehicle || Player.Vehicle.Speed<5)?footArrest+Time.deltaTime:Mathf.Max(0,footArrest-Time.deltaTime);
             if(footArrest>=3){CapturePlayer();return;}
-            foreach(var car in responseCars)if(car){Vector3 delta=car.transform.InverseTransformDirection(Player.Position-car.transform.position);float angle=Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg;car.AIControls=new Vector2(Mathf.Clamp(angle/35,-1,1),delta.magnitude>10?(car.Speed<65?.8f:0):car.Speed>4?-1:0);}
+            foreach(var car in responseCars)if(car)car.AIControls=car.ChaseControls(Player.Position,65);
             if(Time.time<nextResponse)return;nextResponse=Time.time+Difficulty.ResponseInterval;
             for(int i=responseOfficers.Count-1;i>=0;i--){var officer=responseOfficers[i];if(!officer || officer.Neutralized || Vector3.Distance(officer.transform.position,Player.Position)>260){if(officer){Enemies.Remove(officer);Destroy(officer.gameObject,officer.Neutralized?15:0);}responseOfficers.RemoveAt(i);}}
             for(int i=responseCars.Count-1;i>=0;i--){var car=responseCars[i];if(!car || car.Durability<=0 || Vector3.Distance(car.transform.position,Player.Position)>300){if(car){var agent=car.GetComponent<HostileAgent>();if(agent)Enemies.Remove(agent);Cars.Remove(car);Destroy(car.gameObject,10);}responseCars.RemoveAt(i);}}

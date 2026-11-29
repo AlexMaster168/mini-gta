@@ -34,7 +34,7 @@ namespace SunsetState
                 if(Button(new Rect(left+530,210,510,50),"СБРОСИТЬ ЛИЧНУЮ МЕТКУ")){gpsDestination=null;Notify("Личная GPS-метка убрана.");}
                 phoneScroll=GUI.BeginScrollView(new Rect(left,280,1060,h-325),phoneScroll,new Rect(0,0,1030,(Roles.Length+6)*53));
                 for(int i=0;i<Roles.Length;i++){int role=i;if(Button(new Rect(0,i*53,1010,46),Roles[i].Name+" · отделение"))SetGps(RoleHome(role),Roles[role].Name);}
-                float y=Roles.Length*53;if(Button(new Rect(0,y,1010,46),"АЭРОПОРТ · VISA / VICE CITY"))SetGps(OnVice?ViceCityIsland.IslandAirport:ViceCityIsland.Airport,"Аэропорт");
+                float y=Roles.Length*53;if(Button(new Rect(0,y,1010,46),"АЭРОПОРТ · VISA / КОРАЛЛ-БЭЙ"))SetGps(OnVice?ViceCityIsland.IslandAirport:ViceCityIsland.Airport,"Аэропорт");
                 if(Button(new Rect(0,y+53,1010,46),"ГОСУДАРСТВЕННЫЙ БАНК"))SetGps(OnVice?ViceCityIsland.Bank:StateBank.Entrance.Door,"Банк");if(Button(new Rect(0,y+106,1010,46),"МАГАЗИН 24/7"))SetGps(ConvenienceStores.Locations[OnVice?3:0]+Vector3.back*15,"24/7");if(Button(new Rect(0,y+159,1010,46),"ЧЁРНЫЙ РЫНОК · ГУРРАМ / СНЯТЬ РОЗЫСК"))SetGps(BlackMarket.Points[OnVice?1:0],"Чёрный рынок · Гуррам");if(Button(new Rect(0,y+212,1010,46),OnVice?"ОСТРОВ · OCEAN DRIVE":"ОБЩИЙ ТИР · ТРЕНИРОВКА СТРЕЛЬБЫ"))SetGps(OnVice?ViceCityIsland.Sites[2]:ShootingRanges.Terminals[0],OnVice?"Ocean Drive":"Общий тир");if(Button(new Rect(0,y+265,1010,46),OnVice?"ОСТРОВ · ЮЖНЫЙ ПОРТ":"АРМЕЙСКИЙ ТИР"))SetGps(OnVice?ViceCityIsland.Sites[0]:ShootingRanges.Terminals[1],OnVice?"Южный порт":"Армейский тир");GUI.EndScrollView();
             }
             if(phoneTab==3)
@@ -52,7 +52,7 @@ namespace SunsetState
                 if(RoleIndex!=6){Label(left,230,1040,90,"Заказы доступны в роли Таксист. Tab — выбрать профессию.",body);return;}
                 for(int i=0;i<5;i++){int id=i;Vector3 pickup=OnVice?ViceCityIsland.Center+new Vector3(-320+i*160,0,160):Point(-2+i,1);Vector3 drop=OnVice?ViceCityIsland.Center+new Vector3(320,0,-320+i*160):Point(2,-2+i);
                     if(Button(new Rect(left,215+i*79,1040,67),new[]{"Анна · в больницу","Мария · на вокзал","Алекс · деловой центр","Елена · ночная смена","Даниил · домой"}[i]+" · $"+(600+i*150)+" · подача "+Mathf.RoundToInt(Vector3.Distance(Player.Position,pickup))+" м"))
-                    {ActivateMission(new Mission((OnVice?"Vice City · ":"")+"Телефон · заказ такси №"+(id+1),"Забери пассажира у GPS-метки. Остановись на три секунды, затем отвези по адресу.",600+id*150,true,new[]{pickup,drop},"Подача: остановись у пассажира","Отвези пассажира по адресу"));PhoneMessage("Диспетчер такси","Заказ принят. Подача и адрес назначения отмечены на GPS.");}}
+                    {ActivateMission(new Mission((OnVice?"Коралл-Бэй · ":"")+"Телефон · заказ такси №"+(id+1),"Забери пассажира у GPS-метки. Остановись на три секунды, затем отвези по адресу.",600+id*150,true,new[]{pickup,drop},"Подача: остановись у пассажира","Отвези пассажира по адресу"));PhoneMessage("Диспетчер такси","Заказ принят. Подача и адрес назначения отмечены на GPS.");}}
             }
         }
     }

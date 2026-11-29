@@ -11,6 +11,8 @@ namespace SunsetState
         float vertical;
         float shotCooldown;
         float embeddedTime;
+        public Vector2? TestMove; // Diagnostics only: replaces WASD input.
+        public static int EmbeddedRescues;
         public Vector3 Position => Vehicle ? Vehicle.transform.position : transform.position;
 
         public void Initialize()
@@ -41,14 +43,15 @@ namespace SunsetState
             var camera = Camera.main.transform;
             Vector3 forward = Vector3.ProjectOnPlane(camera.forward, Vector3.up).normalized;
             Vector3 right = Vector3.ProjectOnPlane(camera.right, Vector3.up).normalized;
-            Vector3 move = Vector3.ClampMagnitude(forward * Input.GetAxisRaw("Vertical") + right * Input.GetAxisRaw("Horizontal"), 1);
+            Vector2 axes=TestMove??new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
+            Vector3 move = Vector3.ClampMagnitude(forward * axes.y + right * axes.x, 1);
             if (Controller.isGrounded) { vertical = -2; if (!BoardRiding && Input.GetKeyDown(KeyCode.Space)) vertical = 6; }
             vertical += Physics.gravity.y * Time.deltaTime;
             if(game.Swimming){var water=WaterBody.At(Position);vertical=Mathf.Clamp((water.Surface-(Position.y+1.25f))*3,-2,2)+(Input.GetKey(KeyCode.Space)?2:0);}
             Vector3 motion=BoardRiding?BoardMotion(move):move*(Input.GetKey(KeyCode.LeftShift)?9*game.RunMultiplier:5);
             Controller.Move((motion+Vector3.up*vertical)*Time.deltaTime);
             embeddedTime=SpawnSafety.ClearPlayer(transform.position)?0:embeddedTime+Time.deltaTime;
-            if(embeddedTime>.4f){embeddedTime=0;Teleport(transform.position);}
+            if(embeddedTime>.4f){embeddedTime=0;EmbeddedRescues++;Teleport(transform.position);}
             if (move.sqrMagnitude > .01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(move), Time.deltaTime * 12);
             if (Input.GetMouseButton(0) && shotCooldown <= 0) { shotCooldown = game.FireInterval; game.Fire(); }
         }
@@ -89,7 +92,7 @@ namespace SunsetState
     {
         public PlayerMotor Target;
         float yaw = 0, pitch = 19, distance = 7;
-        float mouseIdle;VehicleMotor previousVehicle;
+        float mouseIdle,boom;VehicleMotor previousVehicle;
         public float Pitch=>pitch;
         public float Distance=>distance;
         public void Look(float horizontal,float vertical){float sensitivity=RuntimeSettings.Data.MouseSensitivity;yaw+=horizontal*2.3f*sensitivity;pitch=Mathf.Clamp(pitch-vertical*1.7f*sensitivity*(RuntimeSettings.Data.InvertY?-1:1),-75,80);}
@@ -116,16 +119,26 @@ namespace SunsetState
             }
             var focus = Target.Position + Vector3.up * (Target.Vehicle?Mathf.Max(1.25f,Target.Vehicle.Dimensions.y*.6f):1.5f);
             // Shift the aim pivot ahead of the hero so the crosshair leads the view instead of sitting on the character's head.
-            if(!Target.Vehicle)focus += Quaternion.Euler(0,yaw,0) * Vector3.forward * 1.7f;
-            if(!Target.Vehicle && game.Armed && !game.ServiceSelected)focus+=Quaternion.Euler(0,yaw,0)*Vector3.right*.65f;
+            // The pivot never enters walls or furniture: a pivot inside a locker would yank the camera onto the hero's neck.
+            if(!Target.Vehicle)
+            {
+                Vector3 lead=Quaternion.Euler(0,yaw,0)*Vector3.forward*(game.InInterior?.6f:1.7f);
+                if(game.Armed && !game.ServiceSelected)lead+=Quaternion.Euler(0,yaw,0)*Vector3.right*.65f;
+                float reach=lead.magnitude;
+                foreach(var hit in Physics.SphereCastAll(focus,.2f,lead/reach,reach,~(1<<2),QueryTriggerInteraction.Ignore))
+                    if(!hit.transform.IsChildOf(Target.transform))reach=Mathf.Min(reach,Mathf.Max(0,hit.distance-.05f));
+                focus+=lead.normalized*reach;
+            }
             if(Target.Vehicle && Target.Vehicle.Body)focus+=Vector3.ClampMagnitude(Target.Vehicle.Body.linearVelocity*.075f,2.5f);
             var direction = Quaternion.Euler(pitch, yaw, 0) * Vector3.back;
             float desired = Target.Vehicle ? distance + (Target.Vehicle.Flying?7:2) : distance;
             if(game.InInterior)desired=3.5f;
             if(Target.Vehicle)desired=Mathf.Max(desired,Target.Vehicle.Dimensions.z*.8f+3);
             foreach(var hit in Physics.SphereCastAll(focus,.25f,direction,desired,~(1<<2),QueryTriggerInteraction.Ignore))
-                if(!hit.transform.IsChildOf(Target.transform) && (!Target.Vehicle || !hit.transform.IsChildOf(Target.Vehicle.transform)))desired=Mathf.Min(desired,Mathf.Max(.4f,hit.distance-.25f));
-            var position=focus+direction*desired;
+                if(hit.distance>0 && !hit.transform.IsChildOf(Target.transform) && (!Target.Vehicle || !hit.transform.IsChildOf(Target.Vehicle.transform)))desired=Mathf.Min(desired,Mathf.Max(.4f,hit.distance-.25f));
+            // Pull in instantly so walls never clip, ease back out so passing furniture does not make the view pump.
+            boom=desired<boom||boom<=0?desired:Mathf.MoveTowards(boom,desired,Time.unscaledDeltaTime*Mathf.Max(3,boom*.8f));
+            var position=focus+direction*boom;
             transform.position=Vector3.Distance(transform.position,position)>35?position:Vector3.Lerp(transform.position,position,1-Mathf.Exp(-Time.unscaledDeltaTime*12));
             transform.LookAt(focus);
             if(game.Drunk)transform.Rotate(0,0,Mathf.Sin(Time.time*1.7f)*2.2f,Space.Self);

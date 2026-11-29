@@ -16,7 +16,7 @@ namespace SunsetState
             Mark(chest,"FBI · SWAT",new Vector3(0,.21f,.25f),Quaternion.Euler(0,180,0),.38f,Color.white);
             Mark(chest,"FBI · SWAT",new Vector3(0,.13f,-.1f),Quaternion.identity,.4f,Color.white);
         }
-        public static readonly string[] Codes={"CIVIL","POLICE","FBI","ARMY","EMS","FIRE","TAXI","LOGISTICS","SERVICE","GROVE","CITY HALL","LICENSE","CORRECTIONS","INMATE","INDEPENDENT","LAWYER","MAFIA","GOVERNOR"};
+        public static readonly string[] Codes={"CIVIL","POLICE","FBI","ARMY","EMS","FIRE","TAXI","LOGISTICS","SERVICE","СИКАМОР","CITY HALL","LICENSE","CORRECTIONS","INMATE","INDEPENDENT","LAWYER","MAFIA","GOVERNOR"};
         static Transform Anchor(Transform model,string boneName,float height)
         {
             Transform bone=model;foreach(var child in model.GetComponentsInChildren<Transform>())if(child.name==boneName){bone=child;break;}

@@ -41,7 +41,9 @@ namespace SunsetState
         {
             ClearServiceObjective();serviceDone=true;
             if(RoleIndex!=4 && RoleIndex!=5 && RoleIndex!=8)return;
-            serviceDone=false;serviceStage=RoleIndex==8?1:0;serviceHealth=25;fireStrength=100;
+            // Story chapters place the role tool only on their explicit service stage.
+            if(ActiveMission.Beats!=null&&ActiveMission.ServiceStep<0)return;
+            serviceDone=false;serviceStage=ActiveMission.Beats!=null?ActiveMission.ServiceStep:RoleIndex==8?1:0;serviceHealth=25;fireStrength=100;
             Vector3 location=ActiveMission.Points[Mathf.Min(serviceStage,ActiveMission.Points.Length-1)];
             if(RoleIndex==4)
             {

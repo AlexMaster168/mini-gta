@@ -26,14 +26,14 @@ namespace SunsetState
             new VehicleEntry("Lamborghini Huracan · стилизация",VehicleKind.Supercar,"Низкое купе с большим антикрылом"),
             new VehicleEntry("BMW X5 · стилизация",VehicleKind.SUV,"Представительский внедорожник"),
             new VehicleEntry("Mercedes G · стилизация",VehicleKind.SUV,"Тяжёлый служебный внедорожник"),
-            new VehicleEntry("Premier · седан",VehicleKind.Sedan,"Универсальный городской автомобиль"),
-            new VehicleEntry("Sultan · спорткар",VehicleKind.Sport,"Быстрый разгон и высокая скорость"),
+            new VehicleEntry("Meridian · седан",VehicleKind.Sedan,"Универсальный городской автомобиль"),
+            new VehicleEntry("Vortex · спорткар",VehicleKind.Sport,"Быстрый разгон и высокая скорость"),
             new VehicleEntry("Ranger · внедорожник",VehicleKind.SUV,"Высокий кузов и полный размер"),
             new VehicleEntry("Roadster · мотоцикл",VehicleKind.Motorcycle,"Два колеса, быстрый разгон"),
             new VehicleEntry("City Bike · велосипед",VehicleKind.Bicycle,"Педальный транспорт без двигателя"),
             new VehicleEntry("Hauler · грузовик",VehicleKind.Truck,"Грузовой кузов, плавное управление"),
             new VehicleEntry("Cityline · автобус",VehicleKind.Bus,"Большой городской автобус"),
-            new VehicleEntry("Sparrow · вертолёт",VehicleKind.Helicopter,"Пробел — вверх · Ctrl — вниз"),
+            new VehicleEntry("Kestrel · вертолёт",VehicleKind.Helicopter,"Пробел — вверх · Ctrl — вниз"),
             new VehicleEntry("Coastline · катер",VehicleKind.Boat,"Прогулки вдоль западного побережья")};
         public static VehicleEntry[] ForRole(int role)
         {
@@ -49,15 +49,15 @@ namespace SunsetState
         {
             switch(role)
             {
-                case 1:return new[]{new VehicleEntry("Police Cruiser",VehicleKind.Sedan),new VehicleEntry("Police Ranger",VehicleKind.SUV),new VehicleEntry("Police Moto",VehicleKind.Motorcycle),new VehicleEntry("Police Air",VehicleKind.Helicopter),new VehicleEntry("Police Rhino · танк",VehicleKind.Tank,"Тяжёлая бронетехника для штурма на максимальном уровне розыска")};
-                case 2:return new[]{new VehicleEntry("FBI Unmarked",VehicleKind.Sedan),new VehicleEntry("FBI Tactical",VehicleKind.SUV),new VehicleEntry("FBI Air",VehicleKind.Helicopter),new VehicleEntry("FBI Rhino · танк",VehicleKind.Tank,"Бронированный штурмовой танк специального назначения")};
-                case 3:return new[]{new VehicleEntry("Army Patriot",VehicleKind.SUV),new VehicleEntry("Army Barracks",VehicleKind.Truck),new VehicleEntry("Army Transport Air",VehicleKind.Helicopter),new VehicleEntry("Army Rhino · танк",VehicleKind.Tank,"Министерство обороны · основная боевая бронетехника")};
+                case 1:return new[]{new VehicleEntry("Police Cruiser",VehicleKind.Sedan),new VehicleEntry("Police Ranger",VehicleKind.SUV),new VehicleEntry("Police Moto",VehicleKind.Motorcycle),new VehicleEntry("Police Air",VehicleKind.Helicopter),new VehicleEntry("Police Bastion · танк",VehicleKind.Tank,"Тяжёлая бронетехника для штурма на максимальном уровне розыска")};
+                case 2:return new[]{new VehicleEntry("FBI Unmarked",VehicleKind.Sedan),new VehicleEntry("FBI Tactical",VehicleKind.SUV),new VehicleEntry("FBI Air",VehicleKind.Helicopter),new VehicleEntry("FBI Bastion · танк",VehicleKind.Tank,"Бронированный штурмовой танк специального назначения")};
+                case 3:return new[]{new VehicleEntry("Army Sentry",VehicleKind.SUV),new VehicleEntry("Army Barracks",VehicleKind.Truck),new VehicleEntry("Army Transport Air",VehicleKind.Helicopter),new VehicleEntry("Army Bastion · танк",VehicleKind.Tank,"Министерство обороны · основная боевая бронетехника")};
                 case 4:return new[]{new VehicleEntry("Ambulance",VehicleKind.Truck),new VehicleEntry("EMS Response",VehicleKind.SUV),new VehicleEntry("Air Ambulance",VehicleKind.Helicopter)};
                 case 5:return new[]{new VehicleEntry("Fire Engine",VehicleKind.Truck),new VehicleEntry("Rescue Command",VehicleKind.SUV)};
                 case 6:return new[]{new VehicleEntry("Taxi Cab",VehicleKind.Sedan),new VehicleEntry("Taxi Family",VehicleKind.SUV)};
                 case 7:return new[]{new VehicleEntry("Logistics Hauler",VehicleKind.Truck),new VehicleEntry("Logistics Ranger",VehicleKind.SUV)};
                 case 8:return new[]{new VehicleEntry("Service Truck",VehicleKind.Truck),new VehicleEntry("Roadside Assistance",VehicleKind.SUV)};
-                case 9:return new[]{new VehicleEntry("Grove Lowrider",VehicleKind.Sedan),new VehicleEntry("Grove Moto",VehicleKind.Motorcycle),new VehicleEntry("Grove Sport",VehicleKind.Sport)};
+                case 9:return new[]{new VehicleEntry("Sycamore Lowrider",VehicleKind.Sedan),new VehicleEntry("Sycamore Moto",VehicleKind.Motorcycle),new VehicleEntry("Sycamore Sport",VehicleKind.Sport)};
                 case 10:return new[]{new VehicleEntry("Mayor Executive",VehicleKind.Sedan),new VehicleEntry("Mayor Security",VehicleKind.SUV)};
                 case 11:return new[]{new VehicleEntry("Driving School",VehicleKind.Sedan),new VehicleEntry("Training Moto",VehicleKind.Motorcycle)};
                 case 15:return new[]{new VehicleEntry("Legal Executive",VehicleKind.Sedan)};

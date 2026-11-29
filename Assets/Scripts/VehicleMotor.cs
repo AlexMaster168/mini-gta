@@ -25,15 +25,9 @@ namespace SunsetState
         public bool Flying => Kind == VehicleKind.Helicopter;
         public bool OnWater => Kind == VehicleKind.Boat;
         public float Speed => Body ? Body.linearVelocity.magnitude * 3.6f : 0;
-        float trafficTurnTimer;
-        Vector3 lastPosition;
-        Vector3 trafficCenter;
-        float trafficLimit=850;
         public void Initialize()
         {
             Durability=MaxDurability;
-            if(Vector3.Distance(transform.position,StateBuilder.SanFierro)<1000){trafficCenter=StateBuilder.SanFierro;trafficLimit=500;}
-            else if(Vector3.Distance(transform.position,StateBuilder.LasVenturas)<1000){trafficCenter=StateBuilder.LasVenturas;trafficLimit=500;}
             Body = gameObject.AddComponent<Rigidbody>();
             Body.mass = Kind == VehicleKind.Motorcycle ? 240 : Kind == VehicleKind.Tank ? 8000 : Kind == VehicleKind.Truck || Kind == VehicleKind.Bus ? 5000 : 1300; Body.linearDamping = .5f; Body.angularDamping = 4;
             Body.centerOfMass = new Vector3(0, .1f, 0);
@@ -70,16 +64,7 @@ namespace SunsetState
             else if(AIControls.HasValue){steer=AIControls.Value.x;throttle=AIControls.Value.y;}
             else if (Traffic)
             {
-                throttle = Speed < 34 ? .55f : 0;
-                if (Physics.Raycast(transform.position + Vector3.up * .7f + transform.forward * 2.6f, transform.forward, 9)) throttle = -.2f;
-                trafficTurnTimer += Time.fixedDeltaTime;
-                if (trafficTurnTimer > 8)
-                {
-                    if (Vector3.Distance(lastPosition, transform.position) < 3) transform.Rotate(0, 180, 0);
-                    lastPosition = transform.position; trafficTurnTimer = 0;
-                }
-                if (Mathf.Abs(transform.position.x-trafficCenter.x) > trafficLimit || Mathf.Abs(transform.position.z-trafficCenter.z) > trafficLimit)
-                    Body.MoveRotation(Quaternion.LookRotation(trafficCenter-transform.position));
+                var controls=TrafficControls();steer=controls.x;throttle=controls.y;
             }
             if (Flying)
             {

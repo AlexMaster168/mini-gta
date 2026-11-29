@@ -4,7 +4,7 @@ namespace SunsetState
     public sealed class NpcGroundMotor:MonoBehaviour
     {
         public CharacterController Controller {get;private set;}
-        Vector3 desired,lastSafe;float vertical,embedded;bool safeKnown;
+        Vector3 desired,lastSafe;float vertical,embedded,nextEmbedCheck;bool safeKnown,clear=true;
         public void Initialize()
         {
             Controller=GetComponent<CharacterController>();
@@ -25,7 +25,9 @@ namespace SunsetState
             var game=GameRoot.Instance;if(!game || !game.Playing || game.Panel!="" || !Controller || !Controller.enabled){desired=Vector3.zero;return;}
             if(Controller.isGrounded)vertical=-2;vertical=Mathf.Max(-30,vertical+Physics.gravity.y*Time.deltaTime);
             Controller.Move((desired+Vector3.up*vertical)*Time.deltaTime);desired=Vector3.zero;
-            embedded=SpawnSafety.ClearPlayer(transform.position,transform)?0:embedded+Time.deltaTime;
+            // The overlap test is the costliest part of NPC movement; sample it a few times per second.
+            if(Time.time>=nextEmbedCheck){nextEmbedCheck=Time.time+.3f+Random.value*.1f;clear=SpawnSafety.ClearPlayer(transform.position,transform);}
+            embedded=clear?0:embedded+Time.deltaTime;
             if(embedded>.4f || transform.position.y<-.5f)
             {if(!SnapToGround() && safeKnown){Controller.enabled=false;transform.position=lastSafe;Controller.enabled=true;vertical=0;}embedded=0;}
             else if(Controller.isGrounded){lastSafe=transform.position;safeKnown=true;}

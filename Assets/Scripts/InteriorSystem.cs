@@ -28,7 +28,7 @@ namespace SunsetState
         public bool InInterior=>interiorRoot;
         GameObject interiorRoot;BuildingEntrance insideBuilding;Vector3 interiorOrigin,exteriorReturn;
         public Vector3 SavePosition=>InInterior?exteriorReturn:Player.Position;
-        static readonly string[] UniformNames={"Повседневная одежда","Полицейская форма","Костюм федерального агента","Армейская форма","Медицинский халат","Пожарная спецодежда","Форма таксиста","Рабочая одежда перевозчика","Комбинезон механика","Одежда Grove","Деловой костюм мэрии","Форма инструктора","Форма охраны тюрьмы","Тюремная роба","Уличная одежда","Костюм адвоката","Костюм мафии","Костюм губернатора"};
+        static readonly string[] UniformNames={"Повседневная одежда","Полицейская форма","Костюм федерального агента","Армейская форма","Медицинский халат","Пожарная спецодежда","Форма таксиста","Рабочая одежда перевозчика","Комбинезон механика","Одежда Сикамор","Деловой костюм мэрии","Форма инструктора","Форма охраны тюрьмы","Тюремная роба","Уличная одежда","Костюм адвоката","Костюм мафии","Костюм губернатора"};
         public string UniformName=>CasualClothes?"Гражданская одежда":UniformNames[RoleIndex];
         public void ClearInteriorOnTeleport(Vector3 position)
         {if(InInterior && position.y<500){Destroy(interiorRoot);interiorRoot=null;insideBuilding=null;}}
